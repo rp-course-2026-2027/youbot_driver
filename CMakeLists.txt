@@ -1,67 +1,55 @@
-PROJECT(YouBot_Driver)
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
-
-OPTION(USE_ROS "Enable ROS as compile tool" OFF)
-
-########### ROS ###########
-SET(ROS_ROOT_PATH $ENV{ROS_ROOT})
-IF(DEFINED ROS_ROOT_PATH AND USE_ROS MATCHES ON)
-  include($ENV{ROS_ROOT}/core/rosbuild/rosbuild.cmake)
-  rosbuild_init()
-  ADD_DEFINITIONS(-DUSE_ROS_LOGGING)
-ENDIF(DEFINED ROS_ROOT_PATH AND USE_ROS MATCHES ON)
+cmake_minimum_required(VERSION 3.20)
+project(YouBot_Driver)
 
 ########### cmake configuration and compiler flags ###########
-SET(CMAKE_BUILD_TYPE Release)
-SET(CMAKE_C_FLAGS_DEBUG "-fPIC -Wall -g")
-SET(CMAKE_CXX_FLAGS_DEBUG "-fPIC -Wall -g")
-SET(CMAKE_C_FLAGS_RELEASE "-fPIC -Wall")
-SET(CMAKE_CXX_FLAGS_RELEASE "-fPIC -Wall")
-SET(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake-modules")
-SET(LIBRARY_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/lib) #static libraries
-SET(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin) #executables
-SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib) #dynamic libraries (plugins)
+set(CMAKE_BUILD_TYPE Release)
+set(CMAKE_C_FLAGS_DEBUG "-fPIC -Wall -g")
+set(CMAKE_CXX_FLAGS_DEBUG "-fPIC -Wall -g")
+set(CMAKE_C_FLAGS_RELEASE "-fPIC -Wall")
+set(CMAKE_CXX_FLAGS_RELEASE "-fPIC -Wall")
+set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake-modules")
+set(LIBRARY_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/lib) #static libraries
+set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin) #executables
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib) #dynamic libraries (plugins)
 
 # find required and optional dependencies
 
 ########### Boost ###########
-#SET(Boost_USE_STATIC_LIBS ON)
-SET(Boost_ADDITIONAL_VERSIONS "1.39" "1.39.0" "1.40" "1.40.0" "1.41" "1.41.0" "1.42" "1.42.0")
-FIND_PACKAGE(Boost REQUIRED COMPONENTS thread date_time filesystem system regex)
-IF (Boost_FOUND)
-  LINK_LIBRARIES(boost_thread boost_date_time boost_filesystem boost_system boost_regex)
-  MESSAGE(STATUS "SUCCESSFUL: Boost found")
-ELSE (Boost_FOUND)
-  MESSAGE(STATUS "ERROR: Boost not found")
-ENDIF (Boost_FOUND)
+set(Boost_ADDITIONAL_VERSIONS "1.39" "1.39.0" "1.40" "1.40.0" "1.41" "1.41.0" "1.42" "1.42.0")
+find_package(Boost REQUIRED COMPONENTS thread date_time filesystem)
+if (Boost_FOUND)
+  message(STATUS "SUCCESSFUL: Boost found")
+else (Boost_FOUND)
+  message(STATUS "ERROR: Boost not found")
+endif (Boost_FOUND)
 
 ########### Doxygen ###########
-SET(DOXYFILE_LATEX "NO")
-SET(DOXYFILE_OUTPUT_DIR ${PROJECT_SOURCE_DIR}/doc)
+set(DOXYFILE_LATEX "NO")
+set(DOXYFILE_OUTPUT_DIR ${PROJECT_SOURCE_DIR}/doc)
 include(UseDoxygen)
 
 ########### Simple Open EtherCAT Master Library ###########
 add_subdirectory(soem)
 
-INCLUDE_DIRECTORIES(
+include_directories(
  ${PROJECT_SOURCE_DIR}
  ${PROJECT_SOURCE_DIR}/soem/src
 )
 
 ########### CppUnit and tests ###########
-FIND_PACKAGE(CppUnit)
-IF(CppUnit_FOUND)
-	MESSAGE(STATUS "SUCCESSFUL: CPP_UNIT found")
+find_package(CppUnit)
+if(CppUnit_FOUND)
+	message(STATUS "SUCCESSFUL: CPP_UNIT found")
   add_subdirectory(testing)
-#ELSE(CppUnit_FOUND)
-#	MESSAGE(STATUS "WARNING: CPP_UNIT not found")
-ENDIF (CppUnit_FOUND)
+#else(CppUnit_FOUND)
+#	message(STATUS "WARNING: CPP_UNIT not found")
+endif (CppUnit_FOUND)
 
 ########### youBot display example application ###########
 add_subdirectory(display)
 
 
-SET(YOUBOT_DRIVER_SRC
+set(YOUBOT_DRIVER_SRC
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMaster.cpp
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMasterWithThread.cpp
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMasterWithoutThread.cpp
@@ -88,7 +76,7 @@ SET(YOUBOT_DRIVER_SRC
 )
 
 
-SET(YOUBOT_DRIVER_HEADERS
+set(YOUBOT_DRIVER_HEADERS
   youbot/EthercatMaster.hpp
   youbot/EthercatMasterInterface.hpp
   youbot/EthercatMasterWithThread.hpp
@@ -140,46 +128,42 @@ SET(YOUBOT_DRIVER_HEADERS
   one-dof-gripper/OneDOFGripperData.hpp
 )
 
-SET(YOUBOT_DRIVER_CONFIG
+set(YOUBOT_DRIVER_CONFIG
   ${PROJECT_SOURCE_DIR}/config/youbot-ethercat.cfg
   ${PROJECT_SOURCE_DIR}/config/youbot-base.cfg
   ${PROJECT_SOURCE_DIR}/config/youbot-manipulator.cfg
 )
 
-IF(DEFINED ROS_ROOT_PATH AND USE_ROS MATCHES ON)
-  rosbuild_add_library(YouBotDriver ${YOUBOT_DRIVER_SRC})
-ELSE(DEFINED ROS_ROOT_PATH AND USE_ROS MATCHES ON)
-  ADD_LIBRARY(YouBotDriver ${YOUBOT_DRIVER_SRC})
-ENDIF(DEFINED ROS_ROOT_PATH AND USE_ROS MATCHES ON)
 
-TARGET_LINK_LIBRARIES(YouBotDriver soem)
-ADD_LIBRARY(YouBotDriverShared SHARED "")
-SET_TARGET_PROPERTIES(YouBotDriverShared PROPERTIES OUTPUT_NAME "YouBotDriver")
-SET_TARGET_PROPERTIES(YouBotDriverShared PROPERTIES LINKER_LANGUAGE CXX)
-TARGET_LINK_LIBRARIES(YouBotDriverShared -Wl,-whole-archive YouBotDriver soem -Wl,-no-whole-archive)
+# add_library(YouBotDriver ${YOUBOT_DRIVER_SRC})
+add_library(YouBotDriver SHARED ${YOUBOT_DRIVER_SRC})
 
-MACRO(INSTALL_HEADERS_WITH_DIRECTORY HEADER_LIST)
-  FOREACH(HEADER ${${HEADER_LIST}})
-    STRING(REGEX MATCH "(.*)[/\\]" DIR ${HEADER})
-    INSTALL(FILES ${HEADER} DESTINATION include/youbot/youbot/${DIR})
-  ENDFOREACH(HEADER)
-ENDMACRO(INSTALL_HEADERS_WITH_DIRECTORY)
+target_link_libraries(YouBotDriver
+  Boost::thread
+  Boost::date_time
+  Boost::filesystem
+  soem
+)
 
-MACRO(INSTALL_CONFIG_WITH_DIRECTORY CONFIG_LIST)
-  FOREACH(CONFIG ${${CONFIG_LIST}})
-    STRING(REGEX MATCH "(.*)[/\\]" DIR ${CONFIG})
-    INSTALL(FILES ${CONFIG} DESTINATION config)
-  ENDFOREACH(CONFIG)
-ENDMACRO(INSTALL_CONFIG_WITH_DIRECTORY)
+# add_library(YouBotDriverShared SHARED "")
+# set_target_properties(YouBotDriverShared PROPERTIES OUTPUT_NAME "YouBotDriver")
+# set_target_properties(YouBotDriverShared PROPERTIES LINKER_LANGUAGE CXX)
+# target_link_libraries(YouBotDriverShared -Wl,-whole-archive YouBotDriver soem -Wl,-no-whole-archive)
 
-INSTALL_HEADERS_WITH_DIRECTORY(YOUBOT_DRIVER_HEADERS)
-INSTALL_CONFIG_WITH_DIRECTORY(YOUBOT_DRIVER_CONFIG)
-INSTALL(TARGETS YouBotDriver YouBotDriverShared RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
+macro(install_headers_with_directory HEADER_LIST)
+  foreach(HEADER ${${HEADER_LIST}})
+    string(REGEX MATCH "(.*)[/\\]" DIR ${HEADER})
+    install(FILES ${HEADER} DESTINATION include/youbot/youbot/${DIR})
+  endforeach(HEADER)
+endmacro(install_headers_with_directory)
 
+macro(install_config_with_directory CONFIG_LIST)
+  foreach(CONFIG ${${CONFIG_LIST}})
+    string(REGEX MATCH "(.*)[/\\]" DIR ${CONFIG})
+    install(FILES ${CONFIG} DESTINATION config/${DIR})
+  endforeach(CONFIG)
+endmacro(install_config_with_directory)
 
-#ADD_EXECUTABLE(YouBot_test
-#  ${PROJECT_SOURCE_DIR}/Test_commutation.cpp
-#)
-
-#target_link_libraries(YouBot_test YouBotDriver)
-
+install_headers_with_directory(YOUBOT_DRIVER_HEADERS)
+install_config_with_directory(YOUBOT_DRIVER_CONFIG)
+install(TARGETS YouBotDriver RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
