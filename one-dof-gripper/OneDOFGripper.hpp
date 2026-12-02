@@ -62,6 +62,9 @@ namespace youbot {
 ///////////////////////////////////////////////////////////////////////////////
 class OneDOFGripper : public Gripper {
   public:
+    using Gripper::getData;
+    using Gripper::setData;
+    
     virtual void setConfigurationParameter(const GripperParameter& parameter) = 0;
 
     virtual void getConfigurationParameter(GripperParameter& parameter) const = 0;

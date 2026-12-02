@@ -140,9 +140,10 @@ void ec_pusherror(const ec_errort *Ec)
         ec_elist.head = 0;
     if (ec_elist.head == ec_elist.tail)
         ec_elist.tail++;
-    if (ec_elist.tail > EC_MAXELIST)
+    if (ec_elist.tail > EC_MAXELIST) {
         ec_elist.tail = 0;
-	EcatError = TRUE;
+    }
+    EcatError = TRUE;
 }
 
 /** Pops an error from the list.
@@ -279,7 +280,7 @@ uint8 ec_siigetbyte(uint16 slave, uint16 address)
 	retval = 0xff;
 	if (slave != esislave) /* not the same slave? */
 	{	
-		memset(esimap,0x00,EC_MAXEEPBITMAP); /* clear esibuf cache map */
+		memset(esimap, 0, sizeof(esimap)); /* clear esibuf cache map */
 		esislave=slave;
 	}	
 	if (address < EC_MAXEEPBUF)
@@ -358,10 +359,13 @@ int16 ec_siifind(uint16 slave, uint16 cat)
 		p = ec_siigetbyte(slave, a++);
 		p += (ec_siigetbyte(slave, a++) << 8);
     }
-    if (p != cat)
+    if (p != cat) {
         a = 0;
+    }
 
-	if (eectl) ec_eeprom2pdi(slave); /* if eeprom control was previously pdi then restore */
+    if (eectl) {
+        ec_eeprom2pdi(slave); /* if eeprom control was previously pdi then restore */
+    }
 
 	return a;
 }
@@ -373,12 +377,11 @@ int16 ec_siifind(uint16 slave, uint16 cat)
  */
 void ec_siistring(char *str, uint16 slave, uint16 Sn)
 {
-    uint16 a,i,j,l,n,ba,p;
+    uint16 a,i,j,l,n,ba;
     char *ptr;
 	uint8 eectl = ec_slave[slave].eep_pdi;
 
     ptr = str;
-    p = 0;
     a = ec_siifind (slave, ECT_SII_STRING); /* find string section */
     if (a > 0)
     {
@@ -449,11 +452,10 @@ uint16 ec_siiFMMU(uint16 slave, ec_eepromFMMUt* FMMU)
  */
 uint16 ec_siiSM(uint16 slave, ec_eepromSMt* SM)
 {
-    uint16 a,w,l;
+    uint16 a,w;
 	uint8 eectl = ec_slave[slave].eep_pdi;
 
     SM->nSM = 0;
-    l = 0;
     SM->Startpos = ec_siifind(slave, ECT_SII_SM);
     if (SM->Startpos > 0)
     {
