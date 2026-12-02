@@ -1,11 +1,6 @@
-cmake_minimum_required(VERSION 2.8)
+add_executable(displayIpAddress DisplayIpAddress.cpp)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(displayIpAddress PRIVATE -Wall)
+endif()
 
-ADD_EXECUTABLE(displayIpAddress
-  ${PROJECT_SOURCE_DIR}/display/DisplayIpAddress.cpp
-
-)
-
-target_link_libraries(displayIpAddress stdc++)
-
-INSTALL(TARGETS displayIpAddress RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
-
+install(TARGETS displayIpAddress RUNTIME DESTINATION bin)

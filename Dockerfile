@@ -12,6 +12,12 @@ RUN apt-get update && apt-get install -y \
     libconfig++-dev \
     && rm -rf /var/lib/apt/lists/*
 
+RUN apt-get update && apt-get install -y \
+    doxygen \
+    graphviz \
+    libcppunit-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspace
 
 CMD ["/bin/bash"]

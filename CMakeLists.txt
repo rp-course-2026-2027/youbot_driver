@@ -1,31 +1,14 @@
 cmake_minimum_required(VERSION 3.20)
-project(YouBot_Driver)
+project(YouBot_Driver LANGUAGES C CXX)
 
-########### cmake configuration and compiler flags ###########
-set(CMAKE_BUILD_TYPE Release)
-set(CMAKE_C_FLAGS_DEBUG "-fPIC -Wall -g")
-set(CMAKE_CXX_FLAGS_DEBUG "-fPIC -Wall -g")
-set(CMAKE_C_FLAGS_RELEASE "-fPIC -Wall")
-set(CMAKE_CXX_FLAGS_RELEASE "-fPIC -Wall")
-set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake-modules")
-set(LIBRARY_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/lib) #static libraries
-set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin) #executables
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib) #dynamic libraries (plugins)
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake-modules")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/lib")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/lib")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
 
-# find required and optional dependencies
+option(YOUBOT_BUILD_HARDWARE_TESTS "Build the youBot hardware tests" ON)
 
-########### Boost ###########
-set(Boost_ADDITIONAL_VERSIONS "1.39" "1.39.0" "1.40" "1.40.0" "1.41" "1.41.0" "1.42" "1.42.0")
-find_package(Boost REQUIRED COMPONENTS thread date_time filesystem)
-if (Boost_FOUND)
-  message(STATUS "SUCCESSFUL: Boost found")
-else (Boost_FOUND)
-  message(STATUS "ERROR: Boost not found")
-endif (Boost_FOUND)
-
-########### Doxygen ###########
-set(DOXYFILE_LATEX "NO")
-set(DOXYFILE_OUTPUT_DIR ${PROJECT_SOURCE_DIR}/doc)
+find_package(Boost REQUIRED CONFIG COMPONENTS thread date_time filesystem)
 include(UseDoxygen)
 
 ########### Simple Open EtherCAT Master Library ###########
@@ -35,15 +18,6 @@ include_directories(
  ${PROJECT_SOURCE_DIR}
  ${PROJECT_SOURCE_DIR}/soem/src
 )
-
-########### CppUnit and tests ###########
-find_package(CppUnit)
-if(CppUnit_FOUND)
-	message(STATUS "SUCCESSFUL: CPP_UNIT found")
-  add_subdirectory(testing)
-#else(CppUnit_FOUND)
-#	message(STATUS "WARNING: CPP_UNIT not found")
-endif (CppUnit_FOUND)
 
 ########### youBot display example application ###########
 add_subdirectory(display)
@@ -113,7 +87,7 @@ set(YOUBOT_DRIVER_HEADERS
   generic/dataobjectlockfree/os/oro_gcc/oro_arch.h
   generic/dataobjectlockfree/os/oro_i386/oro_arch.h
   generic/dataobjectlockfree/os/oro_msvc/oro_arch.h
-  generic/dataobjectlockfree//os/oro_powerpc/oro_arch.h  
+  generic/dataobjectlockfree/os/oro_powerpc/oro_arch.h
   generic/dataobjectlockfree/os/oro_powerpc/oro_atomic.h  
   generic/dataobjectlockfree/os/oro_powerpc/oro_system.h
   generic/dataobjectlockfree/os/oro_x86_64/oro_arch.h
@@ -135,35 +109,33 @@ set(YOUBOT_DRIVER_CONFIG
 )
 
 
-# add_library(YouBotDriver ${YOUBOT_DRIVER_SRC})
 add_library(YouBotDriver SHARED ${YOUBOT_DRIVER_SRC})
 
-target_link_libraries(YouBotDriver
+target_compile_features(YouBotDriver PUBLIC cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(YouBotDriver PRIVATE -Wall)
+endif()
+
+target_link_libraries(YouBotDriver PUBLIC
   Boost::thread
   Boost::date_time
   Boost::filesystem
   soem
 )
 
-# add_library(YouBotDriverShared SHARED "")
-# set_target_properties(YouBotDriverShared PROPERTIES OUTPUT_NAME "YouBotDriver")
-# set_target_properties(YouBotDriverShared PROPERTIES LINKER_LANGUAGE CXX)
-# target_link_libraries(YouBotDriverShared -Wl,-whole-archive YouBotDriver soem -Wl,-no-whole-archive)
+if(YOUBOT_BUILD_HARDWARE_TESTS)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(CPPUNIT REQUIRED IMPORTED_TARGET cppunit>=1.12.0)
+  add_subdirectory(testing)
+endif()
 
 macro(install_headers_with_directory HEADER_LIST)
-  foreach(HEADER ${${HEADER_LIST}})
-    string(REGEX MATCH "(.*)[/\\]" DIR ${HEADER})
-    install(FILES ${HEADER} DESTINATION include/youbot/youbot/${DIR})
-  endforeach(HEADER)
-endmacro(install_headers_with_directory)
-
-macro(install_config_with_directory CONFIG_LIST)
-  foreach(CONFIG ${${CONFIG_LIST}})
-    string(REGEX MATCH "(.*)[/\\]" DIR ${CONFIG})
-    install(FILES ${CONFIG} DESTINATION config/${DIR})
-  endforeach(CONFIG)
-endmacro(install_config_with_directory)
+  foreach(HEADER IN LISTS ${HEADER_LIST})
+    get_filename_component(HEADER_DIR "${HEADER}" DIRECTORY)
+    install(FILES "${HEADER}" DESTINATION include/youbot/youbot/${HEADER_DIR})
+  endforeach()
+endmacro()
 
 install_headers_with_directory(YOUBOT_DRIVER_HEADERS)
-install_config_with_directory(YOUBOT_DRIVER_CONFIG)
+install(FILES ${YOUBOT_DRIVER_CONFIG} DESTINATION config)
 install(TARGETS YouBotDriver RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)

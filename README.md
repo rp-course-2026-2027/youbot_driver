@@ -67,7 +67,9 @@ Now you should be able to compile the youBot API.
     cmake ..
     make
 
-The library will be generated in the folder ~/youbot_driver/lib.
+The library is generated in `build/lib` and executables in `build/bin`.
+Pass `-DYOUBOT_BUILD_HARDWARE_TESTS=ON` at configuration time to compile
+the hardware tests. This option requires CppUnit and pkg-config.
 
 
 Usage
@@ -96,9 +98,11 @@ For more detailed information on class and methods please refer to the [API docu
 
 To generate the documentation from the source code type: 
 
-    sudo apt-get install doxygen
-    cd build
-    make doc 
+    sudo apt-get install doxygen graphviz
+    cmake -S . -B build
+    cmake --build build --target doc
+
+Open `doc/html/index.html` to view the result.
 
 
 Run without sudo
