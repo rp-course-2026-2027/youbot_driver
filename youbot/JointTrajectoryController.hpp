@@ -148,7 +148,7 @@ class JointTrajectoryController {
 
     typedef std::vector<Segment> SpecifiedTrajectory;
 
-    DataObjectLockFree< boost::shared_ptr<const SpecifiedTrajectory> > current_trajectory_box_;
+    DataObjectLockFree< std::shared_ptr<const SpecifiedTrajectory> > current_trajectory_box_;
 
     double targetPosition;
 

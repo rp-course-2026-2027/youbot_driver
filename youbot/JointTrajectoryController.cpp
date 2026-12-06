@@ -68,7 +68,7 @@ namespace youbot {
     actualvel = 0;
 
     // Creates a dummy trajectory
-    boost::shared_ptr<SpecifiedTrajectory> traj_ptr(new SpecifiedTrajectory(1));
+    auto traj_ptr = std::make_shared<SpecifiedTrajectory>(1);
     SpecifiedTrajectory &traj = *traj_ptr;
     traj[0].start_time = boost::posix_time::microsec_clock::local_time();
     traj[0].duration = boost::posix_time::microseconds(0);
@@ -107,12 +107,12 @@ namespace youbot {
 
     boost::posix_time::ptime time_now = boost::posix_time::microsec_clock::local_time();
 
-    boost::shared_ptr<SpecifiedTrajectory> new_traj_ptr(new SpecifiedTrajectory);
+    auto new_traj_ptr = std::make_shared<SpecifiedTrajectory>();
     SpecifiedTrajectory &new_traj = *new_traj_ptr;
 
     // ------ Grabs the trajectory that we're currently following.
 
-    boost::shared_ptr<const SpecifiedTrajectory> prev_traj_ptr;
+    std::shared_ptr<const SpecifiedTrajectory> prev_traj_ptr;
     current_trajectory_box_.Get(prev_traj_ptr);
     if (!prev_traj_ptr) {
       throw std::runtime_error("The current trajectory can never be null");
@@ -250,7 +250,7 @@ namespace youbot {
 
   void JointTrajectoryController::cancelCurrentTrajectory() {
     // Creates a dummy trajectory
-    boost::shared_ptr<SpecifiedTrajectory> traj_ptr(new SpecifiedTrajectory(1));
+    auto traj_ptr = std::make_shared<SpecifiedTrajectory>(1);
     SpecifiedTrajectory &traj = *traj_ptr;
     traj[0].start_time = boost::posix_time::microsec_clock::local_time();
     traj[0].duration = boost::posix_time::microseconds(0);
@@ -269,7 +269,7 @@ namespace youbot {
     boost::posix_time::time_duration dt = time - last_time;
     last_time = time;
 
-    boost::shared_ptr<const SpecifiedTrajectory> traj_ptr;
+    std::shared_ptr<const SpecifiedTrajectory> traj_ptr;
     current_trajectory_box_.Get(traj_ptr);
     if (!traj_ptr || !this->isControllerActive) {
       this->isControllerActive = false;
