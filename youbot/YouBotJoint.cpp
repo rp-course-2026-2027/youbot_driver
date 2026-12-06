@@ -267,10 +267,10 @@ void YouBotJoint::setConfigurationParameter(const JointLimits& parameter) {
 		if(this->storage.areLimitsActive){
 			this->getConfigurationParameter(acc);
 		  acc.getParameter(accValue);
-			this->limitMonitor.reset(new JointLimitMonitor(this->storage, accValue));
+      this->limitMonitor = std::make_unique<JointLimitMonitor>(this->storage, accValue);
 			ethercatMaster->registerJointLimitMonitor(this->limitMonitor.get(), this->storage.jointNumber);
 		}else{
-			this->limitMonitor.reset(NULL);
+      this->limitMonitor = nullptr;
 		}
    //ethercatMaster->setJointLimits(parameter.lowerLimit, parameter.upperLimit, storage.inverseMovementDirection, parameter.areLimitsActive, this->storage.jointNumber);
 

@@ -31,7 +31,7 @@ void YouBotArmTest::youBotArmTest() {
   myArm.calibrateManipulator();
 
   std::stringstream jointNameStream;
-  boost::ptr_vector<DataTrace> myTrace;
+  std::vector<std::unique_ptr<DataTrace>> myTrace;
   std::vector<JointAngleSetpoint> upstretchedpose;
   std::vector<JointAngleSetpoint> foldedpose;
   JointAngleSetpoint desiredJointAngle;
@@ -61,60 +61,60 @@ void YouBotArmTest::youBotArmTest() {
 
   for (int i = 1; i <= dof; i++) {
     jointNameStream << "Joint_" << i << "_" << __func__;
-    myTrace.push_back(new DataTrace(myArm.getArmJoint(i), jointNameStream.str(), true));
+    myTrace.push_back(std::make_unique<DataTrace>(myArm.getArmJoint(i), jointNameStream.str(), true));
     jointNameStream.str("");
   }
 
 
   for (int i = 0; i < dof; i++) {
-    myTrace[i].startTrace();
+    myTrace[i]->startTrace();
   }
 
   // 1 sec no movement
-  startTime = myTrace[0].getTimeDurationMilliSec();
+  startTime = myTrace[0]->getTimeDurationMilliSec();
   overallTime = startTime + 1000;  
-  while (myTrace[0].getTimeDurationMilliSec() < overallTime) {
+  while (myTrace[0]->getTimeDurationMilliSec() < overallTime) {
     for (int i = 0; i < dof; i++) {
-      myTrace[i].updateTrace();
+      myTrace[i]->updateTrace();
     }
     SLEEP_MICROSEC(updateCycle);
   }
 
   // move to upstretched position
-  startTime = myTrace[0].getTimeDurationMilliSec();
+  startTime = myTrace[0]->getTimeDurationMilliSec();
   overallTime = startTime + 5000;
   myArm.setJointData(upstretchedpose);
-  while (myTrace[0].getTimeDurationMilliSec() < overallTime) {
+  while (myTrace[0]->getTimeDurationMilliSec() < overallTime) {
     for (int i = 0; i < dof; i++) {
-      myTrace[i].updateTrace();
+      myTrace[i]->updateTrace();
     }
     SLEEP_MICROSEC(updateCycle);
   }
   
   // move to folded position
-  startTime = myTrace[0].getTimeDurationMilliSec();
+  startTime = myTrace[0]->getTimeDurationMilliSec();
   overallTime = startTime + 5000;
   myArm.setJointData(foldedpose);
-  while (myTrace[0].getTimeDurationMilliSec() < overallTime) {
+  while (myTrace[0]->getTimeDurationMilliSec() < overallTime) {
     for (int i = 0; i < dof; i++) {
-      myTrace[i].updateTrace();
+      myTrace[i]->updateTrace();
     }
     SLEEP_MICROSEC(updateCycle);
   }
   
   // 1 sec no movement
-  startTime = myTrace[0].getTimeDurationMilliSec();
+  startTime = myTrace[0]->getTimeDurationMilliSec();
   overallTime = startTime + 1000;  
-  while (myTrace[0].getTimeDurationMilliSec() < overallTime) {
+  while (myTrace[0]->getTimeDurationMilliSec() < overallTime) {
     for (int i = 0; i < dof; i++) {
-      myTrace[i].updateTrace();
+      myTrace[i]->updateTrace();
     }
     SLEEP_MICROSEC(updateCycle);
   }
   
   for (int i = 0; i < dof; i++) {
-    myTrace[i].stopTrace();
-    myTrace[i].plotTrace();
+    myTrace[i]->stopTrace();
+    myTrace[i]->plotTrace();
   }
 
 }

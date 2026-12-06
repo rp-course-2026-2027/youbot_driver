@@ -67,8 +67,6 @@
 #include "youbot/EthercatMasterInterface.hpp"
 #include "youbot/EthercatMasterWithThread.hpp"
 #include "youbot/EthercatMasterWithoutThread.hpp"
-#include <boost/ptr_container/ptr_vector.hpp>
-#include <boost/scoped_ptr.hpp>
 namespace youbot {
 
 /// The number of base joints
@@ -172,9 +170,8 @@ class YouBotBase {
 
     void initializeKinematic();
 
-    boost::scoped_ptr<ConfigFile> configfile;
-
-    boost::ptr_vector<YouBotJoint> joints;
+    std::unique_ptr<ConfigFile> configfile;
+    std::vector<std::unique_ptr<YouBotJoint>> joints;
 
     int controllerType;
 

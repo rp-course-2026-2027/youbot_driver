@@ -58,8 +58,8 @@ YouBotGripper::YouBotGripper(const unsigned int jointNo, const std::string& conf
     this->timeTillNextMailboxUpdate = 1; //ms
 
     ethercatMaster = &(EthercatMaster::getInstance("youbot-ethercat.cfg", configFilePath));
-    bar1.reset(new YouBotGripperBar(0, jointNo, configFilePath));
-    bar2.reset(new YouBotGripperBar(1, jointNo, configFilePath));
+    bar1 = std::make_unique<YouBotGripperBar>(0, jointNo, configFilePath);
+    bar2 = std::make_unique<YouBotGripperBar>(1, jointNo, configFilePath);
 
   // Bouml preserved body end 0005EFF1
 }
@@ -341,7 +341,7 @@ void YouBotGripper::close() {
 
 YouBotGripperBar& YouBotGripper::getGripperBar1() {
   // Bouml preserved body begin 000E0FF1
-    if (bar1 == NULL)
+    if (!bar1)
       throw std::runtime_error("gripper bar 1 is missing");
 
     return *bar1;
@@ -350,7 +350,7 @@ YouBotGripperBar& YouBotGripper::getGripperBar1() {
 
 YouBotGripperBar& YouBotGripper::getGripperBar2() {
   // Bouml preserved body begin 000E1071
-    if (bar2 == NULL)
+    if (!bar2)
       throw std::runtime_error("gripper bar 2 is missing");
 
     return *bar2;

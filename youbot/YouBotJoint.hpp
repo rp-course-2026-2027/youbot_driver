@@ -55,7 +55,6 @@
 #include <sstream>
 #include <cmath>
 #include <boost/thread.hpp>
-#include <boost/scoped_ptr.hpp>
 #include "generic/Logger.hpp"
 #include "generic/Units.hpp"
 #include "generic/Time.hpp"
@@ -304,7 +303,7 @@ class YouBotJoint : public Joint {
 
     quantity<plane_angle> lastPosition;
 
-    boost::scoped_ptr<JointLimitMonitor> limitMonitor;
+    std::unique_ptr<JointLimitMonitor> limitMonitor;
 
 };
 

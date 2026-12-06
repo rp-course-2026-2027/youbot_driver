@@ -65,8 +65,6 @@
 #include "youbot/EthercatMasterInterface.hpp"
 #include "youbot/EthercatMasterWithThread.hpp"
 #include "youbot/EthercatMasterWithoutThread.hpp"
-#include <boost/ptr_container/ptr_vector.hpp>
-#include <boost/scoped_ptr.hpp>
 namespace youbot {
 
 /// The number of manipulator joints
@@ -148,11 +146,10 @@ class YouBotManipulator {
 
     void initializeJoints();
 
-    boost::scoped_ptr<ConfigFile> configfile;
+    std::unique_ptr<ConfigFile> configfile;
+    std::vector<std::unique_ptr<YouBotJoint>> joints;
 
-    boost::ptr_vector<YouBotJoint> joints;
-
-    boost::scoped_ptr<YouBotGripper> gripper;
+    std::unique_ptr<YouBotGripper> gripper;
 
     int controllerType;
 

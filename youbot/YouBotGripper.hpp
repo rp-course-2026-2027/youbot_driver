@@ -71,7 +71,6 @@
 #include "one-dof-gripper/OneDOFGripperData.hpp"
 #include "youbot/YouBotGripperParameter.hpp"
 #include "youbot/YouBotGripperBar.hpp"
-#include <boost/scoped_ptr.hpp>
 
 namespace youbot {
 
@@ -142,9 +141,9 @@ class YouBotGripper : public OneDOFGripper {
 
     unsigned int jointNumber;
 
-    boost::scoped_ptr<YouBotGripperBar> bar1;
+    std::unique_ptr<YouBotGripperBar> bar1;
 
-    boost::scoped_ptr<YouBotGripperBar> bar2;
+    std::unique_ptr<YouBotGripperBar> bar2;
 
 };
 

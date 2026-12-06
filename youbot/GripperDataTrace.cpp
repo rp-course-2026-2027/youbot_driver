@@ -64,7 +64,7 @@ GripperDataTrace::GripperDataTrace(YouBotGripperBar& youBotGripperBar, const std
     }
     char input = 0;
 		
-    if(boost::filesystem::exists((path+"gripperDataTrace").c_str())){
+    if(std::filesystem::exists((path+"gripperDataTrace").c_str())){
 			while(input != 'y' && input != 'n' && overwriteFiles == false){
 				std::cout << "Do you want to overwrite the existing files? [n/y]" << std::endl; 
 
@@ -76,9 +76,9 @@ GripperDataTrace::GripperDataTrace(YouBotGripperBar& youBotGripperBar, const std
 			}
 
     }else{
-      boost::filesystem::path rootPath (this->path);
+      std::filesystem::path rootPath (this->path);
 
-      if ( !boost::filesystem::create_directories( rootPath ))
+      if ( !std::filesystem::create_directories( rootPath ))
         throw std::runtime_error("could not create folder!");
       
     }

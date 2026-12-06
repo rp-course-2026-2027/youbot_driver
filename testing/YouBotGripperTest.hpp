@@ -7,7 +7,6 @@
 #include <iostream>
 #include <vector>
 #include <signal.h>
-#include <boost/ptr_container/ptr_vector.hpp>
 #include "youbot/YouBotBase.hpp"
 #include "youbot/YouBotManipulator.hpp"
 #include "youbot/GripperDataTrace.hpp"

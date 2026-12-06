@@ -29,7 +29,7 @@ void YouBotBaseKinematicsTest::youBotBaseKinematicsTest() {
   YouBotBase myBase("youbot-base");
   myBase.doJointCommutation();
   std::stringstream jointNameStream;
-  boost::ptr_vector<DataTrace> myTrace;
+  std::vector<std::unique_ptr<DataTrace>> myTrace;
   unsigned int step1 = 1000;
   unsigned int step2 = 4000;
   unsigned int step3 = 7000;
@@ -44,59 +44,59 @@ void YouBotBaseKinematicsTest::youBotBaseKinematicsTest() {
 
   for (int i = 1; i <= 4; i++) {
     jointNameStream << "Joint_" << i << "_" << __func__;
-    myTrace.push_back(new DataTrace(myBase.getBaseJoint(i), jointNameStream.str(), true));
+    myTrace.push_back(std::unique_ptr<DataTrace>(new DataTrace(myBase.getBaseJoint(i), jointNameStream.str(), true)));
     jointNameStream.str("");
     myBase.getBaseJoint(i).setEncoderToZero();
   }
 
   for (int i = 0; i < 4; i++) {
-    myTrace[i].startTrace();
+    myTrace[i]->startTrace();
   }
 
-  startTime = myTrace[0].getTimeDurationMilliSec();
+  startTime = myTrace[0]->getTimeDurationMilliSec();
   overallTime = startTime + step6 +10;
 
-  while (myTrace[0].getTimeDurationMilliSec() < overallTime) {
-    if (myTrace[0].getTimeDurationMilliSec() > startTime + step1) {
+  while (myTrace[0]->getTimeDurationMilliSec() < overallTime) {
+    if (myTrace[0]->getTimeDurationMilliSec() > startTime + step1) {
       longitudinalVelocity = 0.0 * meter_per_second;
       transversalVelocity = 0.0 * meter_per_second;
       angularVelocity = 0 * radian_per_second;
     }
-    if (myTrace[0].getTimeDurationMilliSec() > startTime + step1
-            && myTrace[0].getTimeDurationMilliSec() < startTime + step2) {
+    if (myTrace[0]->getTimeDurationMilliSec() > startTime + step1
+            && myTrace[0]->getTimeDurationMilliSec() < startTime + step2) {
       longitudinalVelocity = 0.2 * meter_per_second;
       transversalVelocity = 0.0 * meter_per_second;
       angularVelocity = 0 * radian_per_second;
     }
-    if (myTrace[0].getTimeDurationMilliSec() > startTime + step2
-            && myTrace[0].getTimeDurationMilliSec() < startTime + step3) {
+    if (myTrace[0]->getTimeDurationMilliSec() > startTime + step2
+            && myTrace[0]->getTimeDurationMilliSec() < startTime + step3) {
       longitudinalVelocity = 0.0 * meter_per_second;
       transversalVelocity = 0.2 * meter_per_second;
       angularVelocity = 0.0 * radian_per_second;
     }
     
-        if (myTrace[0].getTimeDurationMilliSec() > startTime + step3
-            && myTrace[0].getTimeDurationMilliSec() < startTime + step4) {
+        if (myTrace[0]->getTimeDurationMilliSec() > startTime + step3
+            && myTrace[0]->getTimeDurationMilliSec() < startTime + step4) {
       longitudinalVelocity = 0.0 * meter_per_second;
       transversalVelocity = 0.0 * meter_per_second;
       angularVelocity = 0.2 * radian_per_second;
     }
     
-        if (myTrace[0].getTimeDurationMilliSec() > startTime + step4
-            && myTrace[0].getTimeDurationMilliSec() < startTime + step5) {
+        if (myTrace[0]->getTimeDurationMilliSec() > startTime + step4
+            && myTrace[0]->getTimeDurationMilliSec() < startTime + step5) {
       longitudinalVelocity = 0.1 * meter_per_second;
       transversalVelocity = 0.1 * meter_per_second;
       angularVelocity = 0.0 * radian_per_second;
     }
     
-    if (myTrace[0].getTimeDurationMilliSec() > startTime + step5
-            && myTrace[0].getTimeDurationMilliSec() < startTime + step6) {
+    if (myTrace[0]->getTimeDurationMilliSec() > startTime + step5
+            && myTrace[0]->getTimeDurationMilliSec() < startTime + step6) {
       longitudinalVelocity = 0.1 * meter_per_second;
       transversalVelocity = 0.1 * meter_per_second;
       angularVelocity = 0.0 * radian_per_second;
     }
     
-    if (myTrace[0].getTimeDurationMilliSec() > startTime + step6) {
+    if (myTrace[0]->getTimeDurationMilliSec() > startTime + step6) {
       longitudinalVelocity = 0 * meter_per_second;
       transversalVelocity = 0 * meter_per_second;
       angularVelocity = 0 * radian_per_second;
@@ -104,15 +104,15 @@ void YouBotBaseKinematicsTest::youBotBaseKinematicsTest() {
 
     myBase.setBaseVelocity(longitudinalVelocity, transversalVelocity, angularVelocity);
     for (int i = 0; i < 4; i++) {
-      myTrace[i].updateTrace();
+      myTrace[i]->updateTrace();
     }
 
 
     SLEEP_MICROSEC(updateCycle);
   }
   for (int i = 0; i < 4; i++) {
-    myTrace[i].stopTrace();
-    myTrace[i].plotTrace();
+    myTrace[i]->stopTrace();
+    myTrace[i]->plotTrace();
   }
 
 }

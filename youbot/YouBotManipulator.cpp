@@ -65,7 +65,7 @@ YouBotManipulator::YouBotManipulator(const std::string name, const std::string c
     filename = name;
     filename.append(".cfg");
     useGripper = true;
-    configfile.reset(new ConfigFile(filename, configFilePath));
+    configfile = std::make_unique<ConfigFile>(filename, configFilePath);
 		
 		if(ethercatMaster.isThreadActive()){
 			ethercatMasterWithThread = static_cast<EthercatMasterWithThread*>(&(EthercatMaster::getInstance()));
@@ -84,7 +84,7 @@ YouBotManipulator::~YouBotManipulator() {
   // Bouml preserved body begin 00067FF1
 		if(ethercatMaster.isThreadActive()){
 			for (unsigned int i = 0; i < ARMJOINTS; i++) {
-				ethercatMasterWithThread->deleteJointTrajectoryControllerRegistration(this->joints[i].getJointNumber());
+				ethercatMasterWithThread->deleteJointTrajectoryControllerRegistration(this->joints[i]->getJointNumber());
 			}
 		}
   // Bouml preserved body end 00067FF1
@@ -149,7 +149,7 @@ void YouBotManipulator::calibrateManipulator(const bool forceCalibration) {
       configfile->readInto(calib, jointName, "DoCalibration");
       doCalibration[i] = calib;
 
-      joints[i].getConfigurationParameter(IsCalibratedReadMessage);
+      joints[i]->getConfigurationParameter(IsCalibratedReadMessage);
       if (IsCalibratedReadMessage.stctInput.value == 1) {
         doCalibration[i] = false;
       }
@@ -163,7 +163,7 @@ void YouBotManipulator::calibrateManipulator(const bool forceCalibration) {
       std::string direction;
       configfile->readInto(direction, jointName, "CalibrationDirection");
       GearRatio gearRatio;
-      joints[i].getConfigurationParameter(gearRatio);
+      joints[i]->getConfigurationParameter(gearRatio);
       double gearratio = 1;
       gearRatio.getParameter(gearratio);
 
@@ -187,7 +187,7 @@ void YouBotManipulator::calibrateManipulator(const bool forceCalibration) {
     //move the joints slowly in calibration direction
     for (unsigned int i = 0; i < ARMJOINTS; i++) {
       if (doCalibration[i] == true) {
-        joints[i].setData(calibrationVel[i]);
+        joints[i]->setData(calibrationVel[i]);
         if(!ethercatMaster.isThreadActive()){
           ethercatMaster.sendProcessData();
           ethercatMaster.receiveProcessData();
@@ -204,13 +204,13 @@ void YouBotManipulator::calibrateManipulator(const bool forceCalibration) {
           ethercatMaster.sendProcessData();
           ethercatMaster.receiveProcessData();
         }
-        joints[i].getData(sensedCurrent);
+        joints[i]->getData(sensedCurrent);
         //turn till a max current is reached
         if (abs(sensedCurrent.current) > abs(maxCurrent[i])) {
           //stop movement
           youbot::JointCurrentSetpoint currentStopMovement;
           currentStopMovement.current = 0 * ampere;
-          joints[i].setData(currentStopMovement);
+          joints[i]->setData(currentStopMovement);
           if(!ethercatMaster.isThreadActive()){
             ethercatMaster.sendProcessData();
             ethercatMaster.receiveProcessData();
@@ -227,13 +227,13 @@ void YouBotManipulator::calibrateManipulator(const bool forceCalibration) {
     for (unsigned int i = 0; i < ARMJOINTS; i++) {
       if (doCalibration[i] == true) {
         //set encoder reference position
-        joints[i].setEncoderToZero();
+        joints[i]->setEncoderToZero();
         if(!ethercatMaster.isThreadActive()){
           ethercatMaster.sendProcessData();
           ethercatMaster.receiveProcessData();
         }
         // set a flag in the user variable to remember that it is calibrated
-        joints[i].setConfigurationParameter(IsCalibratedSetMessage);
+        joints[i]->setConfigurationParameter(IsCalibratedSetMessage);
         //     LOG(info) << "Calibration finished for joint: " << this->jointName;
       }
     }
@@ -258,8 +258,7 @@ void YouBotManipulator::calibrateManipulator(const bool forceCalibration) {
       }
 
       jLimits.setParameter(lowerlimit, upperlimit, true);
-      joints[i].setConfigurationParameter(jLimits);
-     // joints[i].setData(minEncoderValue);
+      joints[i]->setConfigurationParameter(jLimits);
     }
 
   // Bouml preserved body end 000A9C71
@@ -286,7 +285,7 @@ YouBotJoint& YouBotManipulator::getArmJoint(const unsigned int armJointNumber) {
     if (armJointNumber <= 0 || armJointNumber > ARMJOINTS) {
       throw std::out_of_range("Invalid Joint Number");
     }
-    return joints[armJointNumber - 1];
+    return *joints[armJointNumber - 1];
   // Bouml preserved body end 0004F7F1
 }
 
@@ -308,11 +307,11 @@ void YouBotManipulator::setJointData(const std::vector<JointAngleSetpoint>& Join
       throw std::out_of_range("Wrong number of JointAngleSetpoints");
 
     ethercatMaster.AutomaticSendOn(false);
-    joints[0].setData(JointData[0]);
-    joints[1].setData(JointData[1]);
-    joints[2].setData(JointData[2]);
-    joints[3].setData(JointData[3]);
-    joints[4].setData(JointData[4]);
+    joints[0]->setData(JointData[0]);
+    joints[1]->setData(JointData[1]);
+    joints[2]->setData(JointData[2]);
+    joints[3]->setData(JointData[3]);
+    joints[4]->setData(JointData[4]);
     ethercatMaster.AutomaticSendOn(true);
 
   // Bouml preserved body end 0008FDF1
@@ -325,11 +324,11 @@ void YouBotManipulator::getJointData(std::vector<JointSensedAngle>& data) {
   // Bouml preserved body begin 0008FE71
     data.resize(ARMJOINTS);
     ethercatMaster.AutomaticReceiveOn(false);
-    joints[0].getData(data[0]);
-    joints[1].getData(data[1]);
-    joints[2].getData(data[2]);
-    joints[3].getData(data[3]);
-    joints[4].getData(data[4]);
+    joints[0]->getData(data[0]);
+    joints[1]->getData(data[1]);
+    joints[2]->getData(data[2]);
+    joints[3]->getData(data[3]);
+    joints[4]->getData(data[4]);
     ethercatMaster.AutomaticReceiveOn(true);
   // Bouml preserved body end 0008FE71
 }
@@ -343,11 +342,11 @@ void YouBotManipulator::setJointData(const std::vector<JointVelocitySetpoint>& J
       throw std::out_of_range("Wrong number of JointVelocitySetpoints");
 
     ethercatMaster.AutomaticSendOn(false);
-    joints[0].setData(JointData[0]);
-    joints[1].setData(JointData[1]);
-    joints[2].setData(JointData[2]);
-    joints[3].setData(JointData[3]);
-    joints[4].setData(JointData[4]);
+    joints[0]->setData(JointData[0]);
+    joints[1]->setData(JointData[1]);
+    joints[2]->setData(JointData[2]);
+    joints[3]->setData(JointData[3]);
+    joints[4]->setData(JointData[4]);
     ethercatMaster.AutomaticSendOn(true);
   // Bouml preserved body end 0008FEF1
 }
@@ -359,11 +358,11 @@ void YouBotManipulator::getJointData(std::vector<JointSensedVelocity>& data) {
   // Bouml preserved body begin 0008FF71
     data.resize(ARMJOINTS);
     ethercatMaster.AutomaticReceiveOn(false);
-    joints[0].getData(data[0]);
-    joints[1].getData(data[1]);
-    joints[2].getData(data[2]);
-    joints[3].getData(data[3]);
-    joints[4].getData(data[4]);
+    joints[0]->getData(data[0]);
+    joints[1]->getData(data[1]);
+    joints[2]->getData(data[2]);
+    joints[3]->getData(data[3]);
+    joints[4]->getData(data[4]);
     ethercatMaster.AutomaticReceiveOn(true);
   // Bouml preserved body end 0008FF71
 }
@@ -377,11 +376,11 @@ void YouBotManipulator::setJointData(const std::vector<JointCurrentSetpoint>& Jo
       throw std::out_of_range("Wrong number of JointCurrentSetpoint");
 
     ethercatMaster.AutomaticSendOn(false);
-    joints[0].setData(JointData[0]);
-    joints[1].setData(JointData[1]);
-    joints[2].setData(JointData[2]);
-    joints[3].setData(JointData[3]);
-    joints[4].setData(JointData[4]);
+    joints[0]->setData(JointData[0]);
+    joints[1]->setData(JointData[1]);
+    joints[2]->setData(JointData[2]);
+    joints[3]->setData(JointData[3]);
+    joints[4]->setData(JointData[4]);
     ethercatMaster.AutomaticSendOn(true);
   // Bouml preserved body end 000CDE71
 }
@@ -393,11 +392,11 @@ void YouBotManipulator::getJointData(std::vector<JointSensedCurrent>& data) {
   // Bouml preserved body begin 00090071
     data.resize(ARMJOINTS);
     ethercatMaster.AutomaticReceiveOn(false);
-    joints[0].getData(data[0]);
-    joints[1].getData(data[1]);
-    joints[2].getData(data[2]);
-    joints[3].getData(data[3]);
-    joints[4].getData(data[4]);
+    joints[0]->getData(data[0]);
+    joints[1]->getData(data[1]);
+    joints[2]->getData(data[2]);
+    joints[3]->getData(data[3]);
+    joints[4]->getData(data[4]);
     ethercatMaster.AutomaticReceiveOn(true);
   // Bouml preserved body end 00090071
 }
@@ -411,11 +410,11 @@ void YouBotManipulator::setJointData(const std::vector<JointTorqueSetpoint>& Joi
       throw std::out_of_range("Wrong number of JointTorqueSetpoint");
 
     ethercatMaster.AutomaticSendOn(false);
-    joints[0].setData(JointData[0]);
-    joints[1].setData(JointData[1]);
-    joints[2].setData(JointData[2]);
-    joints[3].setData(JointData[3]);
-    joints[4].setData(JointData[4]);
+    joints[0]->setData(JointData[0]);
+    joints[1]->setData(JointData[1]);
+    joints[2]->setData(JointData[2]);
+    joints[3]->setData(JointData[3]);
+    joints[4]->setData(JointData[4]);
     ethercatMaster.AutomaticSendOn(true);
   // Bouml preserved body end 000CDEF1
 }
@@ -427,11 +426,11 @@ void YouBotManipulator::getJointData(std::vector<JointSensedTorque>& data) {
   // Bouml preserved body begin 000CDF71
     data.resize(ARMJOINTS);
     ethercatMaster.AutomaticReceiveOn(false);
-    joints[0].getData(data[0]);
-    joints[1].getData(data[1]);
-    joints[2].getData(data[2]);
-    joints[3].getData(data[3]);
-    joints[4].getData(data[4]);
+    joints[0]->getData(data[0]);
+    joints[1]->getData(data[1]);
+    joints[2]->getData(data[2]);
+    joints[3]->getData(data[3]);
+    joints[4]->getData(data[4]);
     ethercatMaster.AutomaticReceiveOn(true);
   // Bouml preserved body end 000CDF71
 }
@@ -616,35 +615,35 @@ void YouBotManipulator::initializeJoints() {
     unsigned int slaveNumber = 0;
     configfile->readInto(slaveNumber, "JointTopology", "ManipulatorJoint1");
     if (slaveNumber <= noSlaves) {
-      joints.push_back(new YouBotJoint(slaveNumber));
+      joints.push_back(std::make_unique<YouBotJoint>(slaveNumber));
     } else {
       throw std::out_of_range("The ethercat slave number is not available!");
     }
 
     configfile->readInto(slaveNumber, "JointTopology", "ManipulatorJoint2");
     if (slaveNumber <= noSlaves) {
-      joints.push_back(new YouBotJoint(slaveNumber));
+      joints.push_back(std::make_unique<YouBotJoint>(slaveNumber));
     } else {
       throw std::out_of_range("The ethercat slave number is not available!");
     }
 
     configfile->readInto(slaveNumber, "JointTopology", "ManipulatorJoint3");
     if (slaveNumber <= noSlaves) {
-      joints.push_back(new YouBotJoint(slaveNumber));
+      joints.push_back(std::make_unique<YouBotJoint>(slaveNumber));
     } else {
       throw std::out_of_range("The ethercat slave number is not available!");
     }
 
     configfile->readInto(slaveNumber, "JointTopology", "ManipulatorJoint4");
     if (slaveNumber <= noSlaves) {
-      joints.push_back(new YouBotJoint(slaveNumber));
+      joints.push_back(std::make_unique<YouBotJoint>(slaveNumber));
     } else {
       throw std::out_of_range("The ethercat slave number is not available!");
     }
 
     configfile->readInto(slaveNumber, "JointTopology", "ManipulatorJoint5");
     if (slaveNumber <= noSlaves) {
-      joints.push_back(new YouBotJoint(slaveNumber));
+      joints.push_back(std::make_unique<YouBotJoint>(slaveNumber));
     } else {
       throw std::out_of_range("The ethercat slave number is not available!");
     }
@@ -672,7 +671,7 @@ void YouBotManipulator::initializeJoints() {
       jointName = jointNameStream.str();
 
 
-      joints[i].getConfigurationParameter(firmwareTypeVersion);
+      joints[i]->getConfigurationParameter(firmwareTypeVersion);
       std::string version;
       int controllerType;
       std::string firmwareVersion;
@@ -726,11 +725,11 @@ void YouBotManipulator::initializeJoints() {
       configfile->readInto(invdir, jointName, "InverseMovementDirection");
       inverseDir.setParameter(invdir);
 
-      joints[i].setConfigurationParameter(jName);
-      joints[i].setConfigurationParameter(gearRatio);
-      joints[i].setConfigurationParameter(ticksPerRound);
-      joints[i].setConfigurationParameter(torqueConst);
-      joints[i].setConfigurationParameter(inverseDir);
+      joints[i]->setConfigurationParameter(jName);
+      joints[i]->setConfigurationParameter(gearRatio);
+      joints[i]->setConfigurationParameter(ticksPerRound);
+      joints[i]->setConfigurationParameter(torqueConst);
+      joints[i]->setConfigurationParameter(inverseDir);
       
       //Joint Trajectory Controller
       if(ethercatMaster.isThreadActive()){
@@ -739,11 +738,11 @@ void YouBotManipulator::initializeJoints() {
         configfile->readInto(trajectory_d, jointName, "trajectory_controller_D");
         configfile->readInto(trajectory_imax, jointName, "trajectory_controller_I_max");
         configfile->readInto(trajectory_imin, jointName, "trajectory_controller_I_min");
-        joints[i].trajectoryController.setConfigurationParameter(trajectory_p, trajectory_i, trajectory_d, trajectory_imax, trajectory_imin);
-				joints[i].trajectoryController.setEncoderTicksPerRound(ticks);
-        joints[i].trajectoryController.setGearRatio(gearRatio_numerator / gearRatio_denominator);
-        joints[i].trajectoryController.setInverseMovementDirection(invdir);
-        ethercatMasterWithThread->registerJointTrajectoryController(&(joints[i].trajectoryController), joints[i].getJointNumber());
+        joints[i]->trajectoryController.setConfigurationParameter(trajectory_p, trajectory_i, trajectory_d, trajectory_imax, trajectory_imin);
+				joints[i]->trajectoryController.setEncoderTicksPerRound(ticks);
+        joints[i]->trajectoryController.setGearRatio(gearRatio_numerator / gearRatio_denominator);
+        joints[i]->trajectoryController.setInverseMovementDirection(invdir);
+        ethercatMasterWithThread->registerJointTrajectoryController(&(joints[i]->trajectoryController), joints[i]->getJointNumber());
 			}
     }
 
@@ -753,7 +752,7 @@ void YouBotManipulator::initializeJoints() {
     if(useGripper){
     //Initializing Gripper
     configfile->readInto(slaveNumber, "JointTopology", "ManipulatorJoint5");
-    this->gripper.reset(new YouBotGripper(slaveNumber));
+    this->gripper = std::make_unique<YouBotGripper>(slaveNumber);
     BarSpacingOffset barOffest;
     MaxTravelDistance maxDistance;
     MaxEncoderValue maxEncoder;
