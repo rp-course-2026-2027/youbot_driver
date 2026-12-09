@@ -57,7 +57,7 @@ To download the youBot API sources type:
 
 Install boost.
 
-    sudo apt-get install libboost-all-dev
+    sudo apt-get install libboost-dev
 
 Now you should be able to compile the youBot API.
 

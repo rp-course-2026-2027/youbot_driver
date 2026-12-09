@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y \
     cmake \
     git \
     pkg-config \
-    libboost-all-dev \
+    libboost-dev \
     libeigen3-dev \
     libconfig++-dev \
     && rm -rf /var/lib/apt/lists/*

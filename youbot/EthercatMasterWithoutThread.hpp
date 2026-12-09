@@ -58,7 +58,6 @@
 #include <cstdio>
 #include <stdexcept>
 #include <iostream>
-#include <boost/thread.hpp>
 #include "generic/Logger.hpp"
 #include "generic/Units.hpp"
 #include "generic/Time.hpp"

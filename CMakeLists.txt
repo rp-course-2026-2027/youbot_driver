@@ -8,7 +8,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
 
 option(YOUBOT_BUILD_HARDWARE_TESTS "Build the youBot hardware tests" ON)
 
-find_package(Boost REQUIRED CONFIG COMPONENTS thread)
+find_package(Boost REQUIRED CONFIG)
 include(UseDoxygen)
 
 ########### Simple Open EtherCAT Master Library ###########
@@ -118,7 +118,6 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 target_link_libraries(YouBotDriver PUBLIC
-  Boost::thread
   soem
 )
 

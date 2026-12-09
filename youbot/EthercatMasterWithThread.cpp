@@ -73,7 +73,6 @@ EthercatMasterWithThread::EthercatMasterWithThread(const std::string& configFile
     ethercatTimeout = 500; //micro sec
     communicationErrors = 0;
     maxCommunicationErrors = 100;
-    stopThread = false;
     this->automaticSendOn = true;
     this->automaticReceiveOn = true;
     this->configFileName = configFile;
@@ -102,8 +101,10 @@ EthercatMasterWithThread::EthercatMasterWithThread(const std::string& configFile
 
 EthercatMasterWithThread::~EthercatMasterWithThread() {
   // Bouml preserved body begin 000411F1
-    stopThread = true;
-    threads.join_all();
+    stopThread.store(true);
+    if (workerThread.joinable()) {
+      workerThread.join();
+    }
     this->closeEthercat();
     if (configfile != NULL)
       delete configfile;
@@ -207,7 +208,7 @@ bool EthercatMasterWithThread::isErrorInSoemDriver() {
 void EthercatMasterWithThread::registerJointTrajectoryController(JointTrajectoryController* object, const unsigned int JointNumber) {
   // Bouml preserved body begin 000EBCF1
     {
-      boost::mutex::scoped_lock trajectoryControllerMutex(trajectoryControllerVectorMutex);
+      std::lock_guard<std::mutex> trajectoryControllerMutex(trajectoryControllerVectorMutex);
       if (this->trajectoryControllers[JointNumber - 1] != NULL)
         throw std::runtime_error("A joint trajectory controller is already register for this joint!");
       if ((JointNumber - 1) >= this->trajectoryControllers.size())
@@ -222,7 +223,7 @@ void EthercatMasterWithThread::registerJointTrajectoryController(JointTrajectory
 void EthercatMasterWithThread::deleteJointTrajectoryControllerRegistration(const unsigned int JointNumber) {
   // Bouml preserved body begin 000F06F1
     {
-      boost::mutex::scoped_lock trajectoryControllerMutex(trajectoryControllerVectorMutex);
+      std::lock_guard<std::mutex> trajectoryControllerMutex(trajectoryControllerVectorMutex);
       if ((JointNumber - 1) >= this->trajectoryControllers.size())
         throw std::out_of_range("Invalid joint number");
 
@@ -248,7 +249,7 @@ bool EthercatMasterWithThread::isEtherCATConnectionEstablished() {
 void EthercatMasterWithThread::registerJointLimitMonitor(JointLimitMonitor* object, const unsigned int JointNumber) {
   // Bouml preserved body begin 000FB071
     {
-      boost::mutex::scoped_lock limitMonitorMutex(jointLimitMonitorVectorMutex);
+      std::lock_guard<std::mutex> limitMonitorMutex(jointLimitMonitorVectorMutex);
       if (this->jointLimitMonitors[JointNumber - 1] != NULL)
         LOG(warning) << "A joint limit monitor is already register for this joint!";
       if ((JointNumber - 1) >= this->jointLimitMonitors.size())
@@ -263,7 +264,7 @@ void EthercatMasterWithThread::registerJointLimitMonitor(JointLimitMonitor* obje
 void EthercatMasterWithThread::registerDataTrace(void* object, const unsigned int JointNumber) {
   // Bouml preserved body begin 00105871
     {
-      boost::mutex::scoped_lock datatraceM(dataTracesMutex);
+      std::lock_guard<std::mutex> datatraceM(dataTracesMutex);
       if (this->dataTraces[JointNumber - 1] != NULL)
         throw std::runtime_error("A data trace is already register for this joint!");
       if ((JointNumber - 1) >= this->dataTraces.size())
@@ -278,7 +279,7 @@ void EthercatMasterWithThread::registerDataTrace(void* object, const unsigned in
 void EthercatMasterWithThread::deleteDataTraceRegistration(const unsigned int JointNumber) {
   // Bouml preserved body begin 001058F1
     {
-      boost::mutex::scoped_lock datatraceM(dataTracesMutex);
+      std::lock_guard<std::mutex> datatraceM(dataTracesMutex);
       if ((JointNumber - 1) >= this->dataTraces.size())
         throw std::out_of_range("Invalid joint number");
 
@@ -427,8 +428,8 @@ void EthercatMasterWithThread::initializeEthercat() {
       return;
     }
 
-    stopThread = false;
-    threads.create_thread(boost::bind(&EthercatMasterWithThread::updateSensorActorValues, this));
+    stopThread.store(false);
+    workerThread = std::thread(&EthercatMasterWithThread::updateSensorActorValues, this);
 
     SLEEP_MILLISEC(10); //needed to start up thread and EtherCAT communication
 
@@ -566,7 +567,7 @@ void EthercatMasterWithThread::updateSensorActorValues() {
     SlaveMessageOutput trajectoryContollerOutput;
     YouBotSlaveMailboxMsg tempMsg;
 
-    while (!stopThread) {
+    while (!stopThread.load()) {
       const auto period = microseconds{timeTillNextEthercatUpdate};
       const auto elapsed = std::chrono::duration_cast<microseconds>(Clock::now() - startTime);
       const auto timeToWait = period - elapsed - sleepMargin;
@@ -592,7 +593,7 @@ void EthercatMasterWithThread::updateSensorActorValues() {
       if (communicationErrors > maxCommunicationErrors) {
         LOG(error) << "Lost EtherCAT connection";
         this->closeEthercat();
-        stopThread = true;
+        stopThread.store(true);
         break;
       }
 
@@ -641,7 +642,7 @@ void EthercatMasterWithThread::updateSensorActorValues() {
       
       // Trajectory Controller
       {
-        boost::mutex::scoped_lock trajectoryControllerMutex(trajectoryControllerVectorMutex);
+        std::lock_guard<std::mutex> trajectoryControllerMutex(trajectoryControllerVectorMutex);
         for (unsigned int i = 0; i < nrOfSlaves; i++) {
           if (this->trajectoryControllers[i] != NULL) {
             if (this->trajectoryControllers[i]->updateTrajectoryController(*(ethercatInputBufferVector[i]), trajectoryContollerOutput)) {
@@ -657,7 +658,7 @@ void EthercatMasterWithThread::updateSensorActorValues() {
       // update Data Traces
       for (unsigned int i = 0; i < nrOfSlaves; i++) {
         {
-          boost::mutex::scoped_lock datatraceM(dataTracesMutex);
+          std::lock_guard<std::mutex> datatraceM(dataTracesMutex);
           if (dataTraces[i] != NULL) {
             ((DataTrace*)dataTraces[i])->updateTrace();
           }

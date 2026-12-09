@@ -57,7 +57,9 @@
 #include <cstdio>
 #include <stdexcept>
 #include <iostream>
-#include <boost/thread.hpp>
+#include <atomic>
+#include <mutex>
+#include <thread>
 #include "generic/dataobjectlockfree/DataObjectLockFree.hpp"
 #include "generic/Logger.hpp"
 #include "generic/Units.hpp"
@@ -196,9 +198,8 @@ friend class YouBotGripperBar;
     //in microseconds
     unsigned int timeTillNextEthercatUpdate;
 
-    boost::thread_group threads;
-
-    volatile bool stopThread;
+    std::thread workerThread;
+    std::atomic<bool> stopThread{false};
 
     ec_mbxbuft mailboxBufferSend;
 
@@ -236,15 +237,15 @@ friend class YouBotGripperBar;
 
     std::vector<JointTrajectoryController*> trajectoryControllers;
 
-    boost::mutex trajectoryControllerVectorMutex;
+    std::mutex trajectoryControllerVectorMutex;
 
     std::vector<JointLimitMonitor*> jointLimitMonitors;
 
-    boost::mutex jointLimitMonitorVectorMutex;
+    std::mutex jointLimitMonitorVectorMutex;
 
     std::vector<void*> dataTraces;
 
-    boost::mutex dataTracesMutex;
+    std::mutex dataTracesMutex;
 
 };
 
