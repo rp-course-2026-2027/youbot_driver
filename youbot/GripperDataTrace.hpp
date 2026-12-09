@@ -59,7 +59,7 @@
 #include <stdexcept>
 #include <iostream>
 #include <stdlib.h>
-#include "boost/date_time/gregorian/gregorian.hpp"
+#include <chrono>
 #include <filesystem>
 #include "generic/Logger.hpp"
 #include "generic/Units.hpp"
@@ -70,7 +70,6 @@
 #include "youbot/YouBotGripperBar.hpp"
 #include "youbot/YouBotGripperParameter.hpp"
 
-using namespace boost::posix_time;
 
 namespace youbot {
 
@@ -133,11 +132,9 @@ class GripperDataTrace {
 
     std::fstream parametersEndTraceFile;
 
-    ptime traceStartTime;
+    std::chrono::steady_clock::time_point traceStartTime{};
 
-    time_duration timeDuration;
-
-    unsigned long timeDurationMicroSec;
+    unsigned long timeDurationMs;
 
     JointSensedPWM actualPWM;
 

@@ -8,7 +8,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
 
 option(YOUBOT_BUILD_HARDWARE_TESTS "Build the youBot hardware tests" ON)
 
-find_package(Boost REQUIRED CONFIG COMPONENTS thread date_time)
+find_package(Boost REQUIRED CONFIG COMPONENTS thread)
 include(UseDoxygen)
 
 ########### Simple Open EtherCAT Master Library ###########
@@ -28,6 +28,7 @@ set(YOUBOT_DRIVER_SRC
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMasterWithThread.cpp
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMasterWithoutThread.cpp
   ${PROJECT_SOURCE_DIR}/generic/Logger.cpp
+  ${PROJECT_SOURCE_DIR}/generic/Time.cpp
   ${PROJECT_SOURCE_DIR}/generic/ConfigFile.cpp
   ${PROJECT_SOURCE_DIR}/generic/PidController.cpp
   ${PROJECT_SOURCE_DIR}/generic-joint/JointData.cpp
@@ -118,7 +119,6 @@ endif()
 
 target_link_libraries(YouBotDriver PUBLIC
   Boost::thread
-  Boost::date_time
   soem
 )
 

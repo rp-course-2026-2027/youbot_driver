@@ -36,7 +36,8 @@
 
 
 #include <string>
-#include "generic/Time.hpp"
+#include <chrono>
+#include <cmath>
 
 
 namespace youbot {
@@ -120,7 +121,7 @@ public:
    * \param p_error  Error since last call (p_state-p_target)
    * \param dt Change in time since last call
    */
-  double updatePid(double p_error, boost::posix_time::time_duration dt);
+  double updatePid(double p_error, std::chrono::microseconds dt);
 
   /*!
    * \brief Initialize PID-gains and integral term limits:[iMax:iMin]-[I1:I2]
@@ -184,7 +185,7 @@ public:
    * \param error_dot d(Error)/dt since last call
    * \param dt Change in time since last call
    */
-  double updatePid(double error, double error_dot, boost::posix_time::time_duration dt);
+  double updatePid(double error, double error_dot, std::chrono::microseconds dt);
 
   PidController &operator =(const PidController& p)
   {

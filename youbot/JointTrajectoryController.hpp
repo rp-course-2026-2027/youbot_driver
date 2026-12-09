@@ -51,6 +51,8 @@
  * License LGPL and BSD license along with this program.
  *
  ****************************************************************/
+#include <chrono>
+#include <memory>
 #include <vector>
 #include <string>
 #include <cstdio>
@@ -82,8 +84,8 @@ struct Spline
 /// Joint trajectory segment
 struct Segment
  {
-  boost::posix_time::ptime start_time;
-  boost::posix_time::time_duration duration;
+  std::chrono::system_clock::time_point start_time{};
+  std::chrono::microseconds duration{0};
   Spline spline;
 };
 
@@ -142,9 +144,7 @@ class JointTrajectoryController {
 
     PidController pid;
 
-    boost::posix_time::ptime time;
-
-    boost::posix_time::ptime last_time;
+    std::chrono::steady_clock::time_point lastUpdateTime;
 
     typedef std::vector<Segment> SpecifiedTrajectory;
 

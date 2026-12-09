@@ -54,7 +54,7 @@
 
 #include <iostream>
 #include <fstream>
-#include "boost/date_time/posix_time/posix_time.hpp"
+#include <sstream>
 
 #ifdef USE_ROS_LOGGING
 	#include <ros/ros.h>

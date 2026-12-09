@@ -52,7 +52,9 @@
  *
  ****************************************************************/
 #include "generic/Units.hpp"
-#include "generic/Time.hpp"
+#include <chrono>
+#include <optional>
+
 #include "generic-joint/JointData.hpp"
 namespace youbot {
 
@@ -64,7 +66,7 @@ struct TrajectorySegment
   quantity<plane_angle> positions;
   quantity<angular_velocity> velocities;
   quantity<angular_acceleration> accelerations;
-  boost::posix_time::time_duration time_from_start;
+  std::chrono::microseconds time_from_start{0};
 };
 ///////////////////////////////////////////////////////////////////////////////
 /// Joint Trajectory representation
@@ -73,7 +75,8 @@ class JointTrajectory {
   public:
     std::vector< TrajectorySegment > segments;
 
-    boost::posix_time::ptime start_time;
+    // Absolute start time. Set this before submitting a trajectory.
+    std::optional<std::chrono::system_clock::time_point> start_time;
 
 };
 

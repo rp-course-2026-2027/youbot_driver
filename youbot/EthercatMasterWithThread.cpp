@@ -559,45 +559,21 @@ bool EthercatMasterWithThread::receiveMailboxMessage(YouBotSlaveMailboxMsg& mail
 void EthercatMasterWithThread::updateSensorActorValues() {
   // Bouml preserved body begin 0003F771
 
-    long timeToWait = 0;
-    boost::posix_time::ptime startTime = boost::posix_time::microsec_clock::local_time();
-    boost::posix_time::time_duration pastTime;
-    //  int counter = 0;
-    boost::posix_time::time_duration realperiode;
-    // boost::posix_time::time_duration timeSum = startTime - startTime;
+    using std::chrono::microseconds;
+    using Clock = std::chrono::steady_clock;
+    const auto sleepMargin = microseconds{100};
+    auto startTime = Clock::now();
     SlaveMessageOutput trajectoryContollerOutput;
     YouBotSlaveMailboxMsg tempMsg;
 
-
     while (!stopThread) {
-
-      pastTime = boost::posix_time::microsec_clock::local_time() - startTime;
-      timeToWait = timeTillNextEthercatUpdate - pastTime.total_microseconds() - 100;
-
-      if (timeToWait < 0 || timeToWait > (int) timeTillNextEthercatUpdate) {
-        //    printf("Missed communication period of %d  microseconds it have been %d microseconds \n",timeTillNextEthercatUpdate, (int)pastTime.total_microseconds()+ 100);
-      } else {
-        boost::this_thread::sleep(boost::posix_time::microseconds(timeToWait));
+      const auto period = microseconds{timeTillNextEthercatUpdate};
+      const auto elapsed = std::chrono::duration_cast<microseconds>(Clock::now() - startTime);
+      const auto timeToWait = period - elapsed - sleepMargin;
+      if (timeToWait >= microseconds::zero() && timeToWait <= period) {
+        std::this_thread::sleep_for(timeToWait);
       }
-
-      // realperiode = boost::posix_time::microsec_clock::local_time() - startTime;
-      startTime = boost::posix_time::microsec_clock::local_time();
-
-      /*
-            counter++;
-            timeSum  = timeSum + realperiode;
-
-            if(counter == 1000){
-
-              double dtotaltime = (double)timeSum.total_microseconds()/counter;
-              printf("TotalTime %7.0lf us\n", dtotaltime);
-              counter = 0;
-              timeSum = startTime - startTime;
-            }
-       */
-
-
-
+      startTime = Clock::now();
 
       //send and receive data from ethercat
       if (ec_send_processdata() == 0) {

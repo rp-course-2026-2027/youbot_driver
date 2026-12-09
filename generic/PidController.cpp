@@ -33,7 +33,6 @@
  *********************************************************************/
 
 // Original version: Melonee Wise <mwise@willowgarage.com>
-#include <cstdio>
 #include "generic/PidController.hpp"
 
 namespace youbot {
@@ -92,11 +91,11 @@ void PidController::setGains(double P, double I, double D, double I1, double I2)
 }
 
 
-double PidController::updatePid(double error, boost::posix_time::time_duration dt)
+double PidController::updatePid(double error, std::chrono::microseconds dt)
 {
   double p_term, d_term, i_term;
   p_error_ = error; //this is pError = pState-pTarget
-  double deltatime = (double)dt.total_microseconds()/1000.0; //in milli seconds
+  double deltatime = std::chrono::duration<double, std::milli>(dt).count();
   
 
   if (deltatime == 0.0 || std::isnan(error) || std::isinf(error))
@@ -141,12 +140,12 @@ double PidController::updatePid(double error, boost::posix_time::time_duration d
 }
 
 
-double PidController::updatePid(double error, double error_dot, boost::posix_time::time_duration dt)
+double PidController::updatePid(double error, double error_dot, std::chrono::microseconds dt)
 {
   double p_term, d_term, i_term;
   p_error_ = error; //this is pError = pState-pTarget
   d_error_ = error_dot;
-  double deltatime = (double)dt.total_microseconds()/1000.0;  //in milli seconds
+  double deltatime = std::chrono::duration<double, std::milli>(dt).count();
 
   if (deltatime == 0.0 || std::isnan(error) || std::isinf(error) || std::isnan(error_dot) || std::isinf(error_dot))
     return 0.0;

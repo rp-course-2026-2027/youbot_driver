@@ -52,15 +52,19 @@
 #ifndef YOUBOT_TIME_HPP
 #define YOUBOT_TIME_HPP
 
-#include <boost/thread.hpp>
-#include "boost/date_time/posix_time/posix_time.hpp"
+#include <chrono>
+#include <string>
+#include <thread>
 
 namespace youbot {
 
-#define SLEEP_MILLISEC(millisec) boost::this_thread::sleep(boost::posix_time::milliseconds((millisec)));
-#define SLEEP_MICROSEC(microsec) boost::this_thread::sleep(boost::posix_time::microseconds((microsec)));
+std::string formatLocalDateTime(std::chrono::system_clock::time_point time);
+std::chrono::microseconds localTimeOfDay(std::chrono::system_clock::time_point time);
 
-#define SLEEP_SEC(sec) boost::this_thread::sleep(boost::posix_time::seconds((sec)));
+#define SLEEP_MILLISEC(millisec) std::this_thread::sleep_for(std::chrono::milliseconds(millisec))
+#define SLEEP_MICROSEC(microsec) std::this_thread::sleep_for(std::chrono::microseconds(microsec))
+
+#define SLEEP_SEC(sec) std::this_thread::sleep_for(std::chrono::seconds(sec))
 
 
 } // namespace youbot

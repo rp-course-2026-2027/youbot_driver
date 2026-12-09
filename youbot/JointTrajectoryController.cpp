@@ -54,8 +54,7 @@ namespace youbot {
   JointTrajectoryController::JointTrajectoryController() {
 
     this->pid.initPid(80.0, 1, 0, 1000, -1000);
-    time = boost::posix_time::microsec_clock::local_time();
-    last_time = boost::posix_time::microsec_clock::local_time();
+    lastUpdateTime = std::chrono::steady_clock::now();
 
     this->isControllerActive = false;
     this->targetPosition = 0;
@@ -70,8 +69,8 @@ namespace youbot {
     // Creates a dummy trajectory
     auto traj_ptr = std::make_shared<SpecifiedTrajectory>(1);
     SpecifiedTrajectory &traj = *traj_ptr;
-    traj[0].start_time = boost::posix_time::microsec_clock::local_time();
-    traj[0].duration = boost::posix_time::microseconds(0);
+    traj[0].start_time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
+    traj[0].duration = std::chrono::microseconds::zero();
     //traj[0].splines.coef[0] = 0.0;
     current_trajectory_box_.Set(traj_ptr);
 
@@ -105,7 +104,11 @@ namespace youbot {
     if (input_traj.segments.size() == 0)
       throw std::runtime_error("Invalid trajectory");
 
-    boost::posix_time::ptime time_now = boost::posix_time::microsec_clock::local_time();
+    if (!input_traj.start_time) {
+      throw std::invalid_argument("Trajectory start time is required");
+    }
+    const auto startTime = std::chrono::time_point_cast<std::chrono::microseconds>(*input_traj.start_time);
+    const auto time_now = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
 
     auto new_traj_ptr = std::make_shared<SpecifiedTrajectory>();
     SpecifiedTrajectory &new_traj = *new_traj_ptr;
@@ -157,8 +160,8 @@ namespace youbot {
 
     LOG(debug) << "Initial conditions for new set of splines:";
 
-    sampleSplineWithTimeBounds(last.spline.coef, (double)last.duration.total_microseconds()/1000.0/1000.0,
-            (double)last.start_time.time_of_day().total_microseconds()/1000.0/1000.0,
+    sampleSplineWithTimeBounds(last.spline.coef, std::chrono::duration<double>(last.duration).count(),
+            std::chrono::duration<double>(localTimeOfDay(last.start_time)).count(),
             prev_positions, prev_velocities, prev_accelerations);
     //  ROS_DEBUG("    %.2lf, %.2lf, %.2lf  (%s)", prev_positions[i], prev_velocities[i],
     //            prev_accelerations[i], joints_[i]->joint_->name.c_str());
@@ -173,7 +176,7 @@ namespace youbot {
 
 
 
-    std::vector<boost::posix_time::time_duration> durations;
+    std::vector<std::chrono::microseconds> durations;
     durations.push_back(input_traj.segments[0].time_from_start);
 
     for (size_t i = 1; i < input_traj.segments.size(); ++i)
@@ -182,7 +185,7 @@ namespace youbot {
     for (unsigned int i = 0; i < input_traj.segments.size(); ++i) {
       Segment seg;
 
-      seg.start_time = input_traj.start_time + input_traj.segments[i].time_from_start;
+      seg.start_time = startTime + input_traj.segments[i].time_from_start;
       seg.duration = durations[i];
 
 
@@ -197,7 +200,7 @@ namespace youbot {
       getQuinticSplineCoefficients(
               prev_positions, prev_velocities, prev_accelerations,
               positions, velocities, accelerations,
-              (double)durations[i].total_microseconds()/1000.0/1000.0,
+              std::chrono::duration<double>(durations[i]).count(),
               seg.spline.coef);
       /*
     }
@@ -252,8 +255,8 @@ namespace youbot {
     // Creates a dummy trajectory
     auto traj_ptr = std::make_shared<SpecifiedTrajectory>(1);
     SpecifiedTrajectory &traj = *traj_ptr;
-    traj[0].start_time = boost::posix_time::microsec_clock::local_time();
-    traj[0].duration = boost::posix_time::microseconds(0);
+    traj[0].start_time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
+    traj[0].duration = std::chrono::microseconds::zero();
     //traj[0].splines.coef[0] = 0.0;
     current_trajectory_box_.Set(traj_ptr);
     LOG(trace) << "Trajectory has been canceled";
@@ -265,9 +268,10 @@ namespace youbot {
 
   bool JointTrajectoryController::updateTrajectoryController(const SlaveMessageInput& actual, SlaveMessageOutput& velocity) {
 
-    time = boost::posix_time::microsec_clock::local_time();
-    boost::posix_time::time_duration dt = time - last_time;
-    last_time = time;
+    const auto time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
+    const auto updateTime = std::chrono::steady_clock::now();
+    const auto dt = std::chrono::duration_cast<std::chrono::microseconds>(updateTime - lastUpdateTime);
+    lastUpdateTime = updateTime;
 
     std::shared_ptr<const SpecifiedTrajectory> traj_ptr;
     current_trajectory_box_.Get(traj_ptr);
@@ -303,8 +307,8 @@ namespace youbot {
     }
 
     // ------ Trajectory Sampling
-    duration = (double)traj[seg].duration.total_microseconds()/1000.0/1000.0; //convert to seconds
-    time_till_seg_start = (double)(time - traj[seg].start_time).total_microseconds()/1000.0/1000.0;
+    duration = std::chrono::duration<double>(traj[seg].duration).count();
+    time_till_seg_start = std::chrono::duration<double>(time - traj[seg].start_time).count();
 
     sampleSplineWithTimeBounds(traj[seg].spline.coef, duration, time_till_seg_start, targetPosition, targetVelocity, targetAcceleration);
 

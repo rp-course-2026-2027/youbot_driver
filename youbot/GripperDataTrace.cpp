@@ -95,17 +95,16 @@ void GripperDataTrace::startTrace(const std::string parameterName, const std::st
   // Bouml preserved body begin 00101CF1
 
     std::string parameterString;
-    timeDurationMicroSec = 0;
+    timeDurationMs = 0;
     
    
     file.open((path+"gripperDataTrace").c_str(), std::fstream::out | std::fstream::trunc);
     
-    ptime today;
-    today = second_clock::local_time();
+    const auto today = formatLocalDateTime(std::chrono::system_clock::now());
     
     file << "# Name: " << this->name << std::endl;
     
-    file << "# Date: " << boost::posix_time::to_simple_string(today) << std::endl;
+    file << "# Date: " << today << std::endl;
     
     file << "# time [milliseconds]"
             << " " << parameterName
@@ -161,7 +160,7 @@ void GripperDataTrace::startTrace(const std::string parameterName, const std::st
     parameterVector.push_back(new MinimumSpeed);
 
     parametersBeginTraceFile << "Name: " << this->name << std::endl;
-    parametersBeginTraceFile << "Date: " << boost::posix_time::to_simple_string(today) << std::endl;
+    parametersBeginTraceFile << "Date: " << today << std::endl;
 
    
     for (unsigned int i = 0; i < parameterVector.size(); i++) {
@@ -173,7 +172,7 @@ void GripperDataTrace::startTrace(const std::string parameterName, const std::st
     parametersBeginTraceFile.close();
 
 
-    traceStartTime = microsec_clock::local_time();
+    traceStartTime = std::chrono::steady_clock::now();
   // Bouml preserved body end 00101CF1
 }
 
@@ -185,9 +184,8 @@ void GripperDataTrace::stopTrace() {
     std::string parameterString;
     
     parametersEndTraceFile << "Name: " << this->name << std::endl;
-    ptime today;
-    today = second_clock::local_time();
-    parametersEndTraceFile << "Date: " << boost::posix_time::to_simple_string(today) << std::endl;
+    const auto today = formatLocalDateTime(std::chrono::system_clock::now());
+    parametersEndTraceFile << "Date: " << today << std::endl;
     
 
     for (unsigned int i = 0; i < parameterVector.size(); i++) {
@@ -215,15 +213,15 @@ void GripperDataTrace::plotTrace() {
 
 void GripperDataTrace::updateTrace(const double parameterValue) {
   // Bouml preserved body begin 001021F1
-    timeDuration = microsec_clock::local_time() - traceStartTime;
-    timeDurationMicroSec = timeDuration.total_milliseconds();
-    file << timeDurationMicroSec << " " << parameterValue << std::endl;
+    const auto elapsed = std::chrono::steady_clock::now() - traceStartTime;
+    timeDurationMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+    file << timeDurationMs << " " << parameterValue << std::endl;
   // Bouml preserved body end 001021F1
 }
 
 unsigned long GripperDataTrace::getTimeDurationMilliSec() {
   // Bouml preserved body begin 00102271
-  return timeDurationMicroSec;
+  return timeDurationMs;
   // Bouml preserved body end 00102271
 }
 
