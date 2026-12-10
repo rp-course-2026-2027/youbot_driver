@@ -49,6 +49,7 @@
  *
  ****************************************************************/
 #include "youbot/YouBotJointParameter.hpp"
+#include <cstdint>
 namespace youbot {
 
 YouBotApiJointParameter::YouBotApiJointParameter() {
@@ -502,14 +503,14 @@ void MaximumPositioningVelocity::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& mess
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 4; //MaximumPositioningVelocity
-    message.stctOutput.value = (int32) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    message.stctOutput.value = (int32_t) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
 
   // Bouml preserved body end 0005A0F1
 }
 
 void MaximumPositioningVelocity::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0005A071
-    double motorRPM = (int32)message.stctInput.value;
+    double motorRPM = (int32_t)message.stctInput.value;
     this->value =  ((motorRPM / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second;
   // Bouml preserved body end 0005A071
 }
@@ -561,14 +562,14 @@ void MotorAcceleration::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCL
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 11; //MotorAcceleration
-    message.stctOutput.value = (int32) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    message.stctOutput.value = (int32_t) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
 
   // Bouml preserved body end 0006ABF1
 }
 
 void MotorAcceleration::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006AC71
-    double motorRPMperSec = (int32)message.stctInput.value;
+    double motorRPMperSec = (int32_t)message.stctInput.value;
     this->value =  ((motorRPMperSec / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second/second;
   // Bouml preserved body end 0006AC71
 }
@@ -669,14 +670,14 @@ void PositionControlSwitchingThreshold::getYouBotMailboxMsg(YouBotSlaveMailboxMs
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 12; //PositionControlSwitchingThreshold
-    message.stctOutput.value = (int32) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    message.stctOutput.value = (int32_t) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
 
   // Bouml preserved body end 0006FBF1
 }
 
 void PositionControlSwitchingThreshold::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006FC71
-    double motorRPM = (int32)message.stctInput.value;
+    double motorRPM = (int32_t)message.stctInput.value;
     this->value =  ((motorRPM / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second;
   // Bouml preserved body end 0006FC71
 }
@@ -728,14 +729,14 @@ void SpeedControlSwitchingThreshold::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& 
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 8; //SpeedControlSwitchingThreshold
-    message.stctOutput.value = (int32) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    message.stctOutput.value = (int32_t) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
 
   // Bouml preserved body end 0006A3F1
 }
 
 void SpeedControlSwitchingThreshold::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006A471
-    double motorRPM = (int32)message.stctInput.value;
+    double motorRPM = (int32_t)message.stctInput.value;
     this->value =  ((motorRPM / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second;
   // Bouml preserved body end 0006A471
 }
@@ -787,14 +788,14 @@ void VelocityThresholdForHallFX::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& mess
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 14; //VelocityThresholdForHallFX
-    message.stctOutput.value = (int32) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    message.stctOutput.value = (int32_t) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
 
   // Bouml preserved body end 00108271
 }
 
 void VelocityThresholdForHallFX::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 001082F1
-    double motorRPM = (int32)message.stctInput.value;
+    double motorRPM = (int32_t)message.stctInput.value;
     this->value =  ((motorRPM / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second;
   // Bouml preserved body end 001082F1
 }
@@ -853,7 +854,7 @@ void PParameterFirstParametersPositionControl::getYouBotMailboxMsg(YouBotSlaveMa
 
 void PParameterFirstParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0005CC71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0005CC71
 }
 
@@ -911,7 +912,7 @@ void IParameterFirstParametersPositionControl::getYouBotMailboxMsg(YouBotSlaveMa
 
 void IParameterFirstParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00069C71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 00069C71
 }
 
@@ -969,7 +970,7 @@ void DParameterFirstParametersPositionControl::getYouBotMailboxMsg(YouBotSlaveMa
 
 void DParameterFirstParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006A071
-    this->value = (int32)message.stctInput.value; 
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006A071
 }
 
@@ -1027,7 +1028,7 @@ void IClippingParameterFirstParametersPositionControl::getYouBotMailboxMsg(YouBo
 
 void IClippingParameterFirstParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006B471
-    this->value = (int32)message.stctInput.value; 
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006B471
 }
 
@@ -1085,7 +1086,7 @@ void PParameterFirstParametersSpeedControl::getYouBotMailboxMsg(YouBotSlaveMailb
 
 void PParameterFirstParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006B871
-    this->value = (int32)message.stctInput.value; 
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006B871
 }
 
@@ -1143,7 +1144,7 @@ void IParameterFirstParametersSpeedControl::getYouBotMailboxMsg(YouBotSlaveMailb
 
 void IParameterFirstParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006BC71
-    this->value = (int32)message.stctInput.value; 
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006BC71
 }
 
@@ -1201,7 +1202,7 @@ void DParameterFirstParametersSpeedControl::getYouBotMailboxMsg(YouBotSlaveMailb
 
 void DParameterFirstParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006C071
-    this->value = (int32)message.stctInput.value; 
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006C071
 }
 
@@ -1259,7 +1260,7 @@ void IClippingParameterFirstParametersSpeedControl::getYouBotMailboxMsg(YouBotSl
 
 void IClippingParameterFirstParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006C471
-    this->value = (int32)message.stctInput.value; 
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006C471
 }
 
@@ -1317,7 +1318,7 @@ void PParameterSecondParametersPositionControl::getYouBotMailboxMsg(YouBotSlaveM
 
 void PParameterSecondParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006D071
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006D071
 }
 
@@ -1375,7 +1376,7 @@ void IParameterSecondParametersPositionControl::getYouBotMailboxMsg(YouBotSlaveM
 
 void IParameterSecondParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006D471
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006D471
 }
 
@@ -1433,7 +1434,7 @@ void DParameterSecondParametersPositionControl::getYouBotMailboxMsg(YouBotSlaveM
 
 void DParameterSecondParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006D871
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006D871
 }
 
@@ -1491,7 +1492,7 @@ void IClippingParameterSecondParametersPositionControl::getYouBotMailboxMsg(YouB
 
 void IClippingParameterSecondParametersPositionControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006DC71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006DC71
 }
 
@@ -1549,7 +1550,7 @@ void PParameterSecondParametersSpeedControl::getYouBotMailboxMsg(YouBotSlaveMail
 
 void PParameterSecondParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006E071
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006E071
 }
 
@@ -1607,7 +1608,7 @@ void IParameterSecondParametersSpeedControl::getYouBotMailboxMsg(YouBotSlaveMail
 
 void IParameterSecondParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006E471
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006E471
 }
 
@@ -1665,7 +1666,7 @@ void DParameterSecondParametersSpeedControl::getYouBotMailboxMsg(YouBotSlaveMail
 
 void DParameterSecondParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006E871
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006E871
 }
 
@@ -1723,7 +1724,7 @@ void IClippingParameterSecondParametersSpeedControl::getYouBotMailboxMsg(YouBotS
 
 void IClippingParameterSecondParametersSpeedControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006EC71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006EC71
 }
 
@@ -1781,7 +1782,7 @@ void PParameterCurrentControl::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& messag
 
 void PParameterCurrentControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000805F1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 000805F1
 }
 
@@ -1839,7 +1840,7 @@ void IParameterCurrentControl::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& messag
 
 void IParameterCurrentControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000809F1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 000809F1
 }
 
@@ -1897,7 +1898,7 @@ void DParameterCurrentControl::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& messag
 
 void DParameterCurrentControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00080DF1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 00080DF1
 }
 
@@ -1955,7 +1956,7 @@ void IClippingParameterCurrentControl::getYouBotMailboxMsg(YouBotSlaveMailboxMsg
 
 void IClippingParameterCurrentControl::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000811F1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 000811F1
 }
 
@@ -2006,14 +2007,14 @@ void MaximumVelocityToSetPosition::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& me
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 7; //MaximumVelocityToSetPosition
-    message.stctOutput.value = (int32) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    message.stctOutput.value = (std::int32_t) round((value.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
 
   // Bouml preserved body end 00079171
 }
 
 void MaximumVelocityToSetPosition::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000791F1
-    double motorRPM = (int32)message.stctInput.value;
+    double motorRPM = (int32_t)message.stctInput.value;
     this->value =  ((motorRPM / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second;
   // Bouml preserved body end 000791F1
 }
@@ -2072,7 +2073,7 @@ void PositionTargetReachedDistance::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& m
 
 void PositionTargetReachedDistance::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00079DF1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 00079DF1
 }
 

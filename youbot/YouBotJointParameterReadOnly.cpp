@@ -49,6 +49,7 @@
  *
  ****************************************************************/
 #include "youbot/YouBotJointParameterReadOnly.hpp"
+#include <cstdint>
 namespace youbot {
 
 YouBotJointParameterReadOnly::YouBotJointParameterReadOnly() {
@@ -401,7 +402,7 @@ void VelocityErrorSum::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCLC
 
 void VelocityErrorSum::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000825F1
-    double temp = (int32)message.stctInput.value;
+    double temp = (int32_t)message.stctInput.value;
     this->value = ((temp / 60.0) * storage.gearRatio * 2.0 * M_PI) * radian_per_second;
     
   // Bouml preserved body end 000825F1

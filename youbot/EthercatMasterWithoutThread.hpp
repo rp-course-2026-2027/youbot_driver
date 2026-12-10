@@ -52,6 +52,7 @@
  *
  ****************************************************************/
 
+#include <array>
 #include <vector>
 #include <sstream>
 #include <string>
@@ -69,10 +70,6 @@
 #include "youbot/EthercatMaster.hpp"
 #include "youbot/JointLimitMonitor.hpp"
 
-extern "C"{
-#include <ethercattype.h>
-#include <ethercatmain.h>
-}
 
 namespace youbot {
 
@@ -171,17 +168,15 @@ friend class YouBotGripperBar;
 
     std::vector<YouBotSlaveMailboxMsg> firstMailboxBufferVector;
 
-    ec_mbxbuft mailboxBufferSend;
-
     unsigned int mailboxTimeout;
-
-    ec_mbxbuft mailboxBufferReceive;
 
     ConfigFile* configfile;
 
     std::vector<ec_slavet> ethercatSlaveInfo;
 
-    char IOmap_[4096];
+    ecx_contextt context{};
+    bool socketOpen = false;
+    std::array<uint8, 1u << EC_LOGGROUPOFFSET> IOmap_{};
 
     unsigned int ethercatTimeout;
 

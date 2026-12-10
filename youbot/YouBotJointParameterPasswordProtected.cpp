@@ -49,6 +49,7 @@
  *
  ****************************************************************/
 #include "youbot/YouBotJointParameterPasswordProtected.hpp"
+#include <cstdint>
 namespace youbot {
 
 YouBotJointParameterPasswordProtected::YouBotJointParameterPasswordProtected() {
@@ -164,7 +165,7 @@ void ActualCommutationOffset::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message
 
 void ActualCommutationOffset::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0007DAF1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0007DAF1
 }
 
@@ -279,7 +280,7 @@ void BEMFConstant::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCLComma
 
 void BEMFConstant::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00082DF1
-    this->value = (int32)message.stctInput.value; //TODO do convertion
+    this->value = (int32_t)message.stctInput.value; //TODO do convertion
   // Bouml preserved body end 00082DF1
 }
 
@@ -387,14 +388,14 @@ void CommutationMotorCurrent::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 177; //CommutationMotorCurrent
-    message.stctOutput.value = (uint32)(value.value() * 1000.0); // ampere to milli ampere
+    message.stctOutput.value = (uint32_t)(value.value() * 1000.0); // ampere to milli ampere
 
   // Bouml preserved body end 0008C571
 }
 
 void CommutationMotorCurrent::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0008C5F1
-  double temp = (uint32)message.stctInput.value;
+  double temp = (uint32_t)message.stctInput.value;
   this->value = temp/1000.0 * ampere; //milli ampere to ampere
   // Bouml preserved body end 0008C5F1
 }
@@ -446,14 +447,14 @@ void CurrentControlLoopDelay::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 134; //CurrentControlLoopDelay
-    message.stctOutput.value = (uint32)(value.value() * 1000 *1000 /50.0); //sec to µsec
+    message.stctOutput.value = (uint32_t)(value.value() * 1000 *1000 /50.0); //sec to µsec
 
   // Bouml preserved body end 0007A171
 }
 
 void CurrentControlLoopDelay::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0007A1F1
-    double temp = (uint32)message.stctInput.value;
+    double temp = (uint32_t)message.stctInput.value;
     this->value = (temp/(1000.0 * 1000.0)) * 50 * seconds; //µsec to sec
   // Bouml preserved body end 0007A1F1
 }
@@ -503,14 +504,14 @@ void EncoderResolution::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCL
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 250; //EncoderResolution
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
   // Bouml preserved body end 00071571
 }
 
 void EncoderResolution::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00072371
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      this->value = (uint32)message.stctInput.value;
+      this->value = (uint32_t)message.stctInput.value;
     }
   // Bouml preserved body end 00072371
 }
@@ -562,14 +563,14 @@ void EncoderStopSwitch::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCL
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 164; //EncoderStopSwitch
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
 
   // Bouml preserved body end 0007D671
 }
 
 void EncoderStopSwitch::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0007D6F1
-    this->value = (uint32)message.stctInput.value;
+    this->value = (uint32_t)message.stctInput.value;
   // Bouml preserved body end 0007D6F1
 }
 
@@ -610,14 +611,14 @@ void HallSensorPolarityReversal::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& mess
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 254; //HallSensorPolarityReversal
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
   // Bouml preserved body end 00071E71
 }
 
 void HallSensorPolarityReversal::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000724F1
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      this->value = (uint32)message.stctInput.value;
+      this->value = (uint32_t)message.stctInput.value;
     }
   // Bouml preserved body end 000724F1
 }
@@ -667,14 +668,14 @@ void I2tExceedCounter::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCLC
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 28; //I2tExceedCounter
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
   // Bouml preserved body end 000A13F1
 }
 
 void I2tExceedCounter::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000A1471
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      this->value = (uint32)message.stctInput.value;
+      this->value = (uint32_t)message.stctInput.value;
     }
   // Bouml preserved body end 000A1471
 }
@@ -724,14 +725,14 @@ void I2tLimit::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCLCommandNu
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 26; //I2tLimit
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
   // Bouml preserved body end 000A0AF1
 }
 
 void I2tLimit::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000A0B71
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      this->value = (uint32)message.stctInput.value;
+      this->value = (uint32_t)message.stctInput.value;
     }
   // Bouml preserved body end 000A0B71
 }
@@ -788,7 +789,7 @@ void InitializationMode::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMC
 void InitializationMode::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000722F1
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      this->value = (int32)message.stctInput.value; 
+      this->value = (std::int32_t)message.stctInput.value;
     }
   // Bouml preserved body end 000722F1
 }
@@ -840,14 +841,14 @@ void InitSineDelay::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCLComm
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 244; //InitSineDelay
-    message.stctOutput.value = (int32)(value.value() * 1000); //sec to µsec
+    message.stctOutput.value = (int32_t)(value.value() * 1000); //sec to µsec
 
   // Bouml preserved body end 00083171
 }
 
 void InitSineDelay::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000831F1
-  double temp = (int32)message.stctInput.value;
+  double temp = (int32_t)message.stctInput.value;
   this->value = (temp/1000.0)  * seconds; //µsec to sec
   // Bouml preserved body end 000831F1
 }
@@ -899,14 +900,14 @@ void MassInertiaConstant::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TM
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 238; //MassInertiaConstant
-    message.stctOutput.value = (int32)value; //TODO do convertion
+    message.stctOutput.value = (int32_t)value; //TODO do convertion
 
   // Bouml preserved body end 00082971
 }
 
 void MassInertiaConstant::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000829F1
-    this->value = (int32)message.stctInput.value; //TODO do convertion
+    this->value = (int32_t)message.stctInput.value; //TODO do convertion
   // Bouml preserved body end 000829F1
 }
 
@@ -957,14 +958,14 @@ void MaximumMotorCurrent::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TM
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 6; //MaximumMotorCurrent
-    message.stctOutput.value = (uint32)(value.value() * 1000.0); // ampere to milli ampere
+    message.stctOutput.value = (uint32_t)(value.value() * 1000.0); // ampere to milli ampere
 
   // Bouml preserved body end 0006A7F1
 }
 
 void MaximumMotorCurrent::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006A871
-  double temp = (uint32)message.stctInput.value;
+  double temp = (std::uint32_t)message.stctInput.value;
   this->value = temp/1000.0 * ampere; //milli ampere to ampere
   // Bouml preserved body end 0006A871
 }
@@ -1014,14 +1015,14 @@ void MotorCoilResistance::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TM
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 240; //MotorCoilResistance
-    message.stctOutput.value = (int32)(value.value() * 1000); //from ohm to milli ohm
+    message.stctOutput.value = (int32_t)(value.value() * 1000); //from ohm to milli ohm
   // Bouml preserved body end 00070F71
 }
 
 void MotorCoilResistance::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00072271
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      double temp = (int32)message.stctInput.value;
+      double temp = (int32_t)message.stctInput.value;
       this->value = temp/1000.0 * ohm;
     }
   // Bouml preserved body end 00072271
@@ -1137,14 +1138,14 @@ void MotorPoles::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TMCLCommand
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 253; //MotorPoles
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
   // Bouml preserved body end 00071B71
 }
 
 void MotorPoles::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 00072471
     if (message.stctOutput.commandNumber == message.stctInput.commandNumber && message.stctInput.status == NO_ERROR) {
-      this->value = (uint32)message.stctInput.value;
+      this->value = (uint32_t)message.stctInput.value;
     }
   // Bouml preserved body end 00072471
 }
@@ -1508,13 +1509,13 @@ void SineInitializationVelocity::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& mess
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 241; //SineInitializationVelocity
-    message.stctOutput.value = (int32)value;
+    message.stctOutput.value = (int32_t)value;
   // Bouml preserved body end 0006EFF1
 }
 
 void SineInitializationVelocity::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 0006F071
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 0006F071
 }
 
@@ -1680,13 +1681,13 @@ void MotorHaltedVelocity::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message, TM
     message.stctOutput.commandNumber = msgType;
     message.stctOutput.moduleAddress = DRIVE;
     message.stctOutput.typeNumber = 9; //MotorHaltedVelocity
-    message.stctOutput.value = (int32)value;
+    message.stctOutput.value = (int32_t)value;
   // Bouml preserved body end 000CBAF1
 }
 
 void MotorHaltedVelocity::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message, const YouBotJointStorage& storage) {
   // Bouml preserved body begin 000CBB71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 000CBB71
 }
 

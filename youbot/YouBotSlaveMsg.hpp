@@ -53,7 +53,7 @@
 #define	_YOUBOT_SLAVE_MESSAGE_H
 
 #include "generic/dataobjectlockfree/DataObjectLockFree.hpp"
-#include <ethercattype.h>
+#include <cstdint>
 #include <string>
 #include <time.h>
 
@@ -62,8 +62,8 @@ namespace youbot {
 	/// Output part from the EtherCat message of the youBot EtherCat slaves
 
 	struct SlaveMessageOutput {
-		int32 value;
-		uint8 controllerMode;
+		int32_t value;
+		uint8_t controllerMode;
     SlaveMessageOutput():value(0),controllerMode(0) { };
 	} __attribute__((__packed__));
 
@@ -71,14 +71,14 @@ namespace youbot {
 	/// Input part from the EtherCat message of the youBot EtherCat slaves
 
 	struct SlaveMessageInput {
-		int32 actualPosition;   // encoder ticks
-		int32 actualCurrent;    // mA
-		int32 actualVelocity;   // rpm motor axis
-		uint32 errorFlags;
-		int32 targetPosition;
-		int32 targetCurrent;
-		int32 targetVelocity;
-		int32 rampGeneratorVelocity;
+		int32_t actualPosition;   // encoder ticks
+		int32_t actualCurrent;    // mA
+		int32_t actualVelocity;   // rpm motor axis
+		uint32_t errorFlags;
+		int32_t targetPosition;
+		int32_t targetCurrent;
+		int32_t targetVelocity;
+		int32_t rampGeneratorVelocity;
 
     SlaveMessageInput():
     actualPosition(0),actualCurrent(0),actualVelocity(0),

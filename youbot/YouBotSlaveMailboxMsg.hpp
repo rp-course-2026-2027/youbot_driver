@@ -52,7 +52,7 @@
 #ifndef _YOUBOT_SLAVE_MAILBOX_MESSAGE_H
 #define	_YOUBOT_SLAVE_MAILBOX_MESSAGE_H
 
-#include <ethercattype.h>
+#include <cstdint>
 #include <string>
 #include <time.h>
 #include "generic/dataobjectlockfree/DataObjectLockFree.hpp"
@@ -62,11 +62,11 @@ namespace youbot {
   /// Output part from the EtherCAT mailbox message of the youBot slaves
 
   struct mailboxOutputBuffer {
-    uint8 moduleAddress; //0 = Drive  1 = Gripper
-    uint8 commandNumber;
-    uint8 typeNumber;
-    uint8 motorNumber; //always zero
-    uint32 value; //MSB first!
+    uint8_t moduleAddress; //0 = Drive  1 = Gripper
+    uint8_t commandNumber;
+    uint8_t typeNumber;
+    uint8_t motorNumber; //always zero
+    uint32_t value; //MSB first!
 
     mailboxOutputBuffer() : moduleAddress(0), commandNumber(0), typeNumber(0), motorNumber(0), value(0) {};
   } __attribute__((__packed__));
@@ -74,11 +74,11 @@ namespace youbot {
   /// Input part from the EtherCAT mailbox message of the youBot slaves
 
   struct mailboxInputBuffer {
-    uint8 replyAddress;
-    uint8 moduleAddress;
-    uint8 status; //(e.g. 100 means “no error”)
-    uint8 commandNumber;
-    uint32 value; //MSB first!
+    uint8_t replyAddress;
+    uint8_t moduleAddress;
+    uint8_t status; //(e.g. 100 means “no error”)
+    uint8_t commandNumber;
+    uint32_t value; //MSB first!
 
     mailboxInputBuffer() : replyAddress(0), moduleAddress(0), status(0), commandNumber(0), value(0) {};
   } __attribute__((__packed__));

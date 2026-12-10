@@ -49,6 +49,7 @@
  *
  ****************************************************************/
 #include "youbot/JointTrajectoryController.hpp"
+#include <cstdint>
 namespace youbot {
 
   JointTrajectoryController::JointTrajectoryController() {
@@ -326,7 +327,7 @@ namespace youbot {
 
     velsetpoint = pid.updatePid(pose_error, velocity_error, dt);
 
-    velocity.value = (int32) round((velsetpoint / (gearRatio * 2.0 * M_PI)) * 60.0);
+    velocity.value = (int32_t) round((velsetpoint / (gearRatio * 2.0 * M_PI)) * 60.0);
 
     velocity.controllerMode = VELOCITY_CONTROL;
     

@@ -49,6 +49,7 @@
  *
  ****************************************************************/
 #include "youbot/YouBotGripperParameter.hpp"
+#include <cstdint>
 namespace youbot {
 
 YouBotGripperParameter::YouBotGripperParameter() {
@@ -370,14 +371,14 @@ void ActualPosition::toString(std::string& value) const {
 void ActualPosition::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) const {
   // Bouml preserved body begin 000E1371
     message.stctOutput.typeNumber = 1; //ActualPosition
-    message.stctOutput.value = (uint32)(value * -1);
+    message.stctOutput.value = (uint32_t)(value * -1);
 
   // Bouml preserved body end 000E1371
 }
 
 void ActualPosition::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 000E13F1
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
     this->value = this->value * -1;
   // Bouml preserved body end 000E13F1
 }
@@ -427,7 +428,7 @@ void PositionSetpoint::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) const
   // Bouml preserved body begin 000E1C71
 
     message.stctOutput.typeNumber = 0; //PositionSetpoint
-    message.stctOutput.value = (uint32)(value * -1);
+    message.stctOutput.value = (uint32_t)(value * -1);
 
   // Bouml preserved body end 000E1C71
 }
@@ -527,14 +528,14 @@ void ActualVelocity::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) const {
   // Bouml preserved body begin 000E17F1
 
     message.stctOutput.typeNumber = 3;  //ActualVelocity
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
 
   // Bouml preserved body end 000E17F1
 }
 
 void ActualVelocity::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 000E1871
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
 
   // Bouml preserved body end 000E1871
 }
@@ -583,14 +584,14 @@ void VelocitySetpoint::toString(std::string& value) const {
 void VelocitySetpoint::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) const {
   // Bouml preserved body begin 000E20F1
     message.stctOutput.typeNumber = 2;  //VelocitySetpoint
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
 
   // Bouml preserved body end 000E20F1
 }
 
 void VelocitySetpoint::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 000E2171
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
 
   // Bouml preserved body end 000E2171
 }
@@ -811,7 +812,7 @@ void ChopperHysteresisEnd::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) c
 
 void ChopperHysteresisEnd::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 000B6B71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 000B6B71
 }
 
@@ -865,7 +866,7 @@ void ChopperHysteresisStart::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message)
 
 void ChopperHysteresisStart::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 00107571
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 00107571
 }
 
@@ -2287,7 +2288,7 @@ void StallGuard2Threshold::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) c
 
 void StallGuard2Threshold::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 000B8F71
-    this->value = (int32)message.stctInput.value;
+    this->value = (int32_t)message.stctInput.value;
   // Bouml preserved body end 000B8F71
 }
 
@@ -2578,14 +2579,14 @@ void MinimumSpeed::toString(std::string& value) const {
 void MinimumSpeed::getYouBotMailboxMsg(YouBotSlaveMailboxMsg& message) const {
   // Bouml preserved body begin 00107DF1
     message.stctOutput.typeNumber = 130;  //MinimumSpeed
-    message.stctOutput.value = (uint32)value;
+    message.stctOutput.value = (uint32_t)value;
 
   // Bouml preserved body end 00107DF1
 }
 
 void MinimumSpeed::setYouBotMailboxMsg(const YouBotSlaveMailboxMsg& message) {
   // Bouml preserved body begin 00107E71
-    this->value = (int32)message.stctInput.value;
+    this->value = (std::int32_t)message.stctInput.value;
   // Bouml preserved body end 00107E71
 }
 

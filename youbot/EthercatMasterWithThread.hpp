@@ -51,6 +51,7 @@
  * License LGPL and BSD license along with this program.
  *
  ****************************************************************/
+#include <array>
 #include <vector>
 #include <sstream>
 #include <string>
@@ -73,10 +74,6 @@
 #include "youbot/JointTrajectoryController.hpp"
 #include "youbot/JointLimitMonitor.hpp"
 
-extern "C"{
-#include <ethercattype.h>
-#include <ethercatmain.h>
-}
 
 namespace youbot {
 
@@ -179,9 +176,9 @@ friend class YouBotGripperBar;
 
     std::string ethernetDevice;
 
-    char IOmap_[4096];
-
-    ec_mbxbuft mailboxBuffer;
+    ecx_contextt context{};
+    bool socketOpen = false;
+    std::array<uint8, 1u << EC_LOGGROUPOFFSET> IOmap_{};
 
     unsigned int nrOfSlaves;
 
@@ -200,10 +197,6 @@ friend class YouBotGripperBar;
 
     std::thread workerThread;
     std::atomic<bool> stopThread{false};
-
-    ec_mbxbuft mailboxBufferSend;
-
-    ec_mbxbuft mailboxBufferReceive;
 
     std::vector<YouBotSlaveMsg> automaticSendOffBufferVector;
 

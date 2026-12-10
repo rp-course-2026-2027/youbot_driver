@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.28)
 project(YouBot_Driver LANGUAGES C CXX)
 
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake-modules")
@@ -12,18 +12,17 @@ find_package(Boost REQUIRED CONFIG)
 include(UseDoxygen)
 
 ########### Simple Open EtherCAT Master Library ###########
-add_subdirectory(soem)
+add_subdirectory(SOEM)
+set_target_properties(soem PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-include_directories(
- ${PROJECT_SOURCE_DIR}
- ${PROJECT_SOURCE_DIR}/soem/src
-)
+include_directories(${PROJECT_SOURCE_DIR})
 
 ########### youBot display example application ###########
 add_subdirectory(display)
 
 
 set(YOUBOT_DRIVER_SRC
+  ${PROJECT_SOURCE_DIR}/youbot/EthercatMailbox.cpp
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMaster.cpp
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMasterWithThread.cpp
   ${PROJECT_SOURCE_DIR}/youbot/EthercatMasterWithoutThread.cpp

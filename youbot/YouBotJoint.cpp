@@ -49,6 +49,7 @@
  *
  ****************************************************************/
 #include "youbot/YouBotJoint.hpp"
+#include <cstdint>
 namespace youbot {
 
 YouBotJoint::YouBotJoint(const unsigned int jointNo, const std::string& configFilePath) {
@@ -462,7 +463,7 @@ void YouBotJoint::setData(const JointAngleSetpoint& data) {
 		 this->limitMonitor->checkLimitsPositionControl(data.angle);
 
     messageBuffer.stctOutput.controllerMode = POSITION_CONTROL;
-    messageBuffer.stctOutput.value = (int32) round((data.angle.value() * ((double) storage.encoderTicksPerRound / (2.0 * M_PI))) / storage.gearRatio);
+    messageBuffer.stctOutput.value = (int32_t) round((data.angle.value() * ((double) storage.encoderTicksPerRound / (2.0 * M_PI))) / storage.gearRatio);
 
 
     if (storage.inverseMovementDirection) {
@@ -545,7 +546,7 @@ void YouBotJoint::setData(const JointVelocitySetpoint& data) {
       throw std::out_of_range("A Gear Ratio of 0 is not allowed");
     }
 
-    messageBuffer.stctOutput.value = (int32) round((data.angularVelocity.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
+    messageBuffer.stctOutput.value = (int32_t) round((data.angularVelocity.value() / (storage.gearRatio * 2.0 * M_PI)) * 60.0);
     if (storage.inverseMovementDirection) {
       messageBuffer.stctOutput.value *= -1;
     }
@@ -657,7 +658,7 @@ void YouBotJoint::setData(const JointCurrentSetpoint& data) {
     this->parseYouBotErrorFlags(messageBuffer);
     
     messageBuffer.stctOutput.controllerMode = CURRENT_MODE;
-    messageBuffer.stctOutput.value = (int32) (data.current.value() * 1000.0);  //convert from Ampere to milli Ampere
+    messageBuffer.stctOutput.value = (int32_t) (data.current.value() * 1000.0);  //convert from Ampere to milli Ampere
     
     if (storage.inverseMovementDirection) {
       messageBuffer.stctOutput.value *= -1;

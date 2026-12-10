@@ -1,128 +1,80 @@
-youBot API
-------------
+# youBot Driver
 
-[API documentation](http://janpaulus.github.com)
+A C++17 library for controlling the KUKA youBot base, arm, and gripper over EtherCAT. Use `YouBotBase` and `YouBotManipulator` for subsystem control and `YouBotJoint` for direct access to individual motors. The driver supports EtherCAT communication with or without a background thread.
 
-The basic idea of the youBot API is to represent a robot system as a combination of decoupled functional sub-systems. That is, this API represents manipulator arm and base platform as the combination of several joints. At the same time each joint is defined as a combination of a motor and a gearbox.
+## Get the source
 
-There are three main classes in the youBot API that a user should be aware of.
+Clone the driver and its SOEM submodule together.
 
-* YouBotManipulator class that represents youBot arm as the aggregation of several joints and a gripper
-* YouBotBase class that represents youBot base platform
-* YouBotJoint class that represents joints which make up both the manipulator and the base
+```sh
+git clone --recurse-submodules https://github.com/rp-course-2026-2027/youbot_driver.git
+cd youbot_driver
+```
 
+The `SOEM/` submodule pins [SOEM v2.0.1](https://github.com/OpenEtherCATsociety/SOEM/releases/tag/v2.0.1). CMake builds SOEM from that directory and links it statically into `libYouBotDriver.so`.
 
-Installation
-------------
+## Build on Ubuntu 26.04
 
-### System requirements: 
-* Linux 
-* Ethernet adapter 
-* Root access to the Ethernet adapter 
+The Docker workflow requires Docker Compose and Make on the host. From the repository root, build the image and open a shell in the container.
 
-These libraries are required by the youBot API: 
+```sh
+make build
+make run
+```
 
-* [Simple Open EtherCAT master](http://soem.berlios.de) (included in the driver)
-* [Boost C++ Libraries](http://www.boost.org)
+The repository is mounted at `/workspace`. Run these commands inside the container to compile the driver.
 
+```sh
+mkdir build && cd build
+cmake ..
+make
+```
 
-### Installation with rosmake:
-Install a minimal installation of ROS. (see ros.org)
+The same CMake commands work on a Linux host with CMake 3.28 or newer, a C/C++ toolchain with C++17 support, and Boost development headers. Building the hardware tests also requires `pkg-config` and CppUnit 1.12 or newer. The Docker image includes these dependencies.
 
-Clone the youBot API sources:
-    
-    git clone git://github.com/youbot/youbot_driver.git
+| Build output | Description |
+| --- | --- |
+| `build/lib/libYouBotDriver.so` | Shared driver library |
+| `build/lib/libsoem.a` | Static SOEM library used by the driver |
+| `build/bin/displayIpAddress` | Utility for displaying IP addresses |
+| `build/bin/base_arm_gripper_test` | Hardware test suite for the base, arm, and gripper |
 
-Add the repository folder to the ROS_PACKAGE_PATH environment variable.
+To build the driver without the hardware test suite, configure with `-DYOUBOT_BUILD_HARDWARE_TESTS=OFF`. The suite can move the wheels and arm. Run it on a test stand with the wheels off the ground and the arm clear.
 
-Compile the youbot driver by typing:
+## Install
 
-    rosmake youbot_driver --rosdep-install
+Install the libraries, headers, configuration files, and executables into a local prefix.
 
+```sh
+cmake --install build --prefix "$PWD/build/install"
+```
 
-### Manual installation:
-First, make sure that you have the gnu-make software available on your system (version 3.81 or later required), as well as a working C compiler chain.
-The console commands below are exemplary for a Ubuntu Linux.
-You will need a git version control software:
+The driver library is installed under `lib/`. The include roots are `include/youbot/youbot/` for driver headers and `include/` for SOEM headers. Robot configuration files are installed under `config/`.
 
-    sudo apt-get install git git-core
+## Connect to a robot
 
-Cmake a cross platform make is also necessary:
+Set `EthernetDevice` in [config/youbot-ethercat.cfg](config/youbot-ethercat.cfg) to the Linux interface connected to the robot. The default is `eth0`. Run the application in an environment with access to that interface.
 
-    sudo apt-get install cmake
+The application that loads the driver needs permission to open a raw Ethernet socket. On Linux, you can grant that permission to the executable with `setcap` from the `libcap2-bin` package. Replace `./your-program` with the application path.
 
-To download the youBot API sources type:
+```sh
+sudo setcap cap_net_raw+ep ./your-program
+```
 
-    git clone git://github.com/youbot/youbot_driver.git
+Apply the capability again after rebuilding or replacing the executable.
 
-Install boost.
+For joint control, use `YouBotJoint::setData` with a setpoint such as `JointVelocitySetpoint`, or `getData` with a reading such as `JointSensedCurrent`. Use joint parameter classes to read or change controller configuration. Examples are available in [youbot_applications](https://github.com/youbot/youbot_applications).
 
-    sudo apt-get install libboost-dev
+## Generate API documentation
 
-Now you should be able to compile the youBot API.
+Doxygen and Graphviz are available in the Docker image. After configuring the build, generate the local API reference.
 
-    cd <your_folder>/youbot_driver
-    mkdir build
-    cd build
-    cmake ..
-    make
+```sh
+cmake --build build --target doc
+```
 
-The library is generated in `build/lib` and executables in `build/bin`.
-Pass `-DYOUBOT_BUILD_HARDWARE_TESTS=ON` at configuration time to compile
-the hardware tests. This option requires CppUnit and pkg-config.
+Open `doc/html/index.html`. Doxygen is required for the `doc` target, and Graphviz is optional for diagrams. Install a LaTeX toolchain separately to render formulas.
 
+## License
 
-Usage
-------------
-
-The youBot API give you complete joint level access to the youBot joints. Every youBot joint is represented as a youbot::YouBotJoint class in the API.
-At this stage we make no difference if it is a base joint which powers a wheel or a manipulator joint.
-
-By the classes youbot::YouBotBase and youbot::YouBotManipulator it is possible to get access to a youbot::YouBotJoint instance for a particular joint.
-
-To set a setpoint or read some sensor values form the joints you have to use the youbot::JointData classes.
-Which could be for instance youbot::JointVelocitySetpoint or youbot::JointSensedCurrent.
-
-To configure parameters of a joint, you have to use the youbot::JointParameter classes.
-Which could be for instance youbot::MaximumPositioningVelocity.
-
-
-Example Programs
-------------
-You can find example programs in the [youbot_applications](https://github.com/youbot/youbot_applications) repository.
-
-
-Documentation
-------------
-For more detailed information on class and methods please refer to the [API documentation](http://janpaulus.github.com).
-
-To generate the documentation from the source code type: 
-
-    sudo apt-get install doxygen graphviz
-    cmake -S . -B build
-    cmake --build build --target doc
-
-Open `doc/html/index.html` to view the result.
-
-
-Run without sudo
-------------
-
-The youBot Driver needs access to the raw ethernet device. Under Linux a normal user does not have access to the raw ethernet device. You can grand this capability to a program by the tool setcap. To install setcap use:
-
-    sudo apt-get install libcap2-bin
-
-To provide a program with raw access to a ethernet device use: (replace the ./YouBot_KeyboardRemoteControl with your program.)
-
-    sudo setcap cap_net_raw+ep ./YouBot_KeyboardRemoteControl
-
-This have to be done whenever the executable is created or replaces e.g. after building.
-
-
-License
-------------
-
-This software is published under a dual-license: GNU Lesser General Public
-License LGPL 2.1 and BSD license. The dual-license implies that users of this
-code may choose which terms they prefer.
-
+The driver source is available under either the [BSD license](BSDlicense) or the [LGPL 2.1](LGPL-2.1). The SOEM submodule is separately available under GPLv3 or a commercial license. See the [SOEM license](SOEM/LICENSE.md).

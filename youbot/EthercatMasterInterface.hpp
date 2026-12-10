@@ -54,10 +54,7 @@
 #include "youbot/YouBotSlaveMsg.hpp"
 #include "youbot/YouBotSlaveMailboxMsg.hpp"
 #include "youbot/JointLimitMonitor.hpp"
-extern "C"{
-#include <ethercattype.h>
-#include <ethercatmain.h>
-}
+#include <soem/soem.h>
 
 namespace youbot {
 
