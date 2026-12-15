@@ -120,6 +120,12 @@ target_link_libraries(YouBotDriver PUBLIC
   soem
 )
 
+add_executable(check_recovery EXCLUDE_FROM_ALL examples/check_recovery.cpp)
+target_link_libraries(check_recovery PRIVATE YouBotDriver)
+
+add_executable(check_motion EXCLUDE_FROM_ALL examples/check_motion.cpp)
+target_link_libraries(check_motion PRIVATE YouBotDriver)
+
 if(YOUBOT_BUILD_HARDWARE_TESTS)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(CPPUNIT REQUIRED IMPORTED_TARGET cppunit>=1.12.0)

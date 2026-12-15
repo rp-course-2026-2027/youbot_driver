@@ -4,6 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    network_mode: host
+    cap_add:
+      - NET_RAW
     working_dir: /workspace
     volumes:
       - .:/workspace

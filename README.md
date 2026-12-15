@@ -22,15 +22,13 @@ make build
 make run
 ```
 
-The repository is mounted at `/workspace`. Run these commands inside the container to compile the driver.
+On Linux, `make run` uses host networking and the `NET_RAW` capability to access the EtherCAT interface. The repository is mounted at `/workspace`. Run these commands inside the container to compile the driver.
 
 ```sh
-mkdir build && cd build
-cmake ..
-make
+./scripts/build.sh
 ```
 
-The same CMake commands work on a Linux host with CMake 3.28 or newer, a C/C++ toolchain with C++17 support, and Boost development headers. Building the hardware tests also requires `pkg-config` and CppUnit 1.12 or newer. The Docker image includes these dependencies.
+The build script also works on a Linux host with CMake 3.28 or newer, a C/C++ toolchain with C++17 support, and Boost development headers. Building the hardware tests also requires `pkg-config` and CppUnit 1.12 or newer. The Docker image includes these dependencies.
 
 | Build output | Description |
 | --- | --- |
@@ -64,6 +62,41 @@ sudo setcap cap_net_raw+ep ./your-program
 Apply the capability again after rebuilding or replacing the executable.
 
 For joint control, use `YouBotJoint::setData` with a setpoint such as `JointVelocitySetpoint`, or `getData` with a reading such as `JointSensedCurrent`. Use joint parameter classes to read or change controller configuration. Examples are available in [youbot_applications](https://github.com/youbot/youbot_applications).
+
+## Check recovery on the robot
+
+Set `EthernetDevice` in `config/youbot-ethercat.cfg` and connect the robot before starting the monitor. Inside the container opened by `make run`, run the following commands.
+
+```sh
+./scripts/build-recovery.sh
+./scripts/recovery.sh
+```
+
+The first script builds the monitor and its dependencies. The second starts the threaded EtherCAT master with motion disabled. It prints `ONLINE` or `OFFLINE` and shows readings from the first controller while connected. Output is appended to `recovery.log` in the repository root. Press Ctrl+C to exit.
+
+## Interactive wheel tests
+
+Use a secured stand with all four wheels off the ground. Keep the work area clear and the physical emergency stop accessible. Stop other EtherCAT masters before starting. Run these commands inside the container.
+
+```sh
+./scripts/build-motion.sh
+./scripts/motion.sh
+```
+
+Confirm the setup by typing `STAND`. Enter one command at a time and wait for the next prompt. Commands entered during a test are discarded. The prompt shows the state at the time it was printed. Use `status` for current readings.
+
+| Commands in order | Expected result |
+| --- | --- |
+| `status`, `probe` | All four motors report zero rpm. The driver discards a wheel 1 speed request while disabled. |
+| `enable`, `init` | Explicitly authorize motion and run commutation. Initialization may turn all four wheels for several seconds. |
+| `1+`, `1-` | Front left motor runs at a requested +50 or −50 motor rpm for 500 ms per command. Check measured rpm and the physical wheel. Use 2, 3 or 4 for the other wheels. |
+| `all` | Front left, front right, rear left and rear right run in sequence. Check physical order. |
+| `lock-test`, `probe`, `release`, `probe` | The software lock stops wheel 1. Both probes must pass. Releasing the lock keeps motion disabled. |
+| `enable`, `init`, `recovery` | Wait for the stopped message. If permitted on the stand, disconnect the EtherCAT cable within 60 seconds, then reconnect it. Expect ONLINE and DISABLED. |
+| `probe`, `enable`, `init`, `1+` | A blocked command is discarded. A fresh command turns wheel 1. |
+| `forward`, `backward`, `left`, `right`, `rotate-left`, `rotate-right` | Each command requests 0.01 m/s translation or 0.025 rad/s rotation for 500 ms. Compare wheel directions with the printed feedback. |
+
+`stop` requests a motor stop at the prompt. `lock` engages the software lock. `quit` exits. Ctrl+C requests an exit, which can be delayed during commutation or other blocking driver calls. Use the physical emergency stop for an emergency. This program simulates the software stop input and has no physical button integration. After a fault inspect the stand and link before releasing the lock and authorizing motion again.
 
 ## Recover from an EtherCAT interruption
 

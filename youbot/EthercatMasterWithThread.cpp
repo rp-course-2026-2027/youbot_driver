@@ -523,6 +523,11 @@ void EthercatMasterWithThread::setEmergencyStopActive(bool active) {
   emergencyStopActive = active;
 }
 
+bool EthercatMasterWithThread::isMotionEnabled() {
+  std::lock_guard<std::mutex> lock(commandMutex);
+  return motionEnabled;
+}
+
 bool EthercatMasterWithThread::enableMotion() {
   std::lock_guard<std::mutex> lock(commandMutex);
   if (emergencyStopActive || !ethercatConnectionEstablished.load())

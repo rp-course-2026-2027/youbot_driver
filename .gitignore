@@ -3,4 +3,5 @@ bin
 lib
 nbproject
 Doxyfile
+/recovery.log
 

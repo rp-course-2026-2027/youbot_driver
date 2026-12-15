@@ -128,6 +128,7 @@ friend class YouBotGripperBar;
     bool isEtherCATConnectionEstablished();
     void setEmergencyStopActive(bool active) override;
     bool enableMotion() override;
+    bool isMotionEnabled();
 
     void registerJointLimitMonitor(JointLimitMonitor* object, const unsigned int JointNumber);
 
