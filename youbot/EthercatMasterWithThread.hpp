@@ -60,6 +60,7 @@
 #include <iostream>
 #include <atomic>
 #include <mutex>
+#include <condition_variable>
 #include <thread>
 #include "generic/dataobjectlockfree/DataObjectLockFree.hpp"
 #include "generic/Logger.hpp"
@@ -125,6 +126,8 @@ friend class YouBotGripperBar;
     unsigned int getNumberOfThreadCyclesPerSecond();
 
     bool isEtherCATConnectionEstablished();
+    void setEmergencyStopActive(bool active) override;
+    bool enableMotion() override;
 
     void registerJointLimitMonitor(JointLimitMonitor* object, const unsigned int JointNumber);
 
@@ -139,6 +142,11 @@ friend class YouBotGripperBar;
 
     ///closes the ethercat connection
     bool closeEthercat();
+
+    bool exchangeProcessData();
+    bool allSlavesOperational();
+    bool recoverEthercat();
+    void blockMotion();
 
     ///stores a ethercat message to the buffer
     ///@param msgBuffer ethercat message
@@ -211,6 +219,7 @@ friend class YouBotGripperBar;
     std::vector<bool> outstandingMailboxMsgFlag;
 
     std::vector<bool> pendingMailboxMsgsReply;
+    std::vector<bool> discardMailboxReply;
 
     ConfigFile* configfile;
 
@@ -222,9 +231,13 @@ friend class YouBotGripperBar;
 
     bool automaticReceiveOn;
 
-    bool ethercatConnectionEstablished;
+    std::atomic<bool> ethercatConnectionEstablished{false};
+    std::atomic<bool> soemError{false};
+    std::mutex commandMutex;
+    std::condition_variable retryWakeup;
+    bool emergencyStopActive = false;
+    bool motionEnabled = false;
 
-    long int communicationErrors;
 
     long int maxCommunicationErrors;
 

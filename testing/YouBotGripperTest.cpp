@@ -13,6 +13,7 @@ YouBotGripperTest::~YouBotGripperTest() {
 }
 
 void YouBotGripperTest::setUp() {
+  CPPUNIT_ASSERT(EthercatMaster::getInstance().enableMotion());
   Logger::logginLevel = trace;
   updateCycle = 2000;
 

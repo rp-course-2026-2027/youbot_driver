@@ -100,6 +100,12 @@ friend class YouBotGripperBar;
 
     virtual bool isEtherCATConnectionEstablished() = 0;
 
+    /// In background-thread mode, supply the state of the physical e-stop circuit.
+    virtual void setEmergencyStopActive(bool) {}
+
+    /// Allow fresh motion commands in the background-thread mode after a stop.
+    virtual bool enableMotion() { return false; }
+
     virtual void registerJointLimitMonitor(JointLimitMonitor* object, const unsigned int JointNumber) = 0;
 
 

@@ -51,18 +51,17 @@
 #include "youbot/EthercatMailbox.hpp"
 #include "youbot/EthercatMasterWithThread.hpp"
 #include "youbot/DataTrace.hpp"
+#include <algorithm>
 
 namespace youbot {
 
 EthercatMasterWithThread::EthercatMasterWithThread(const std::string& configFile, const std::string& configFilePath) {
   // Bouml preserved body begin 00041171
 
-    this->ethercatConnectionEstablished = false;
     ethernetDevice = "eth0";
     timeTillNextEthercatUpdate = 1000; //usec
     mailboxTimeout = 4000; //micro sec
     ethercatTimeout = 500; //micro sec
-    communicationErrors = 0;
     maxCommunicationErrors = 100;
     this->automaticSendOn = true;
     this->automaticReceiveOn = true;
@@ -94,7 +93,11 @@ EthercatMasterWithThread::EthercatMasterWithThread(const std::string& configFile
 
 EthercatMasterWithThread::~EthercatMasterWithThread() {
   // Bouml preserved body begin 000411F1
-    stopThread.store(true);
+    {
+      std::lock_guard<std::mutex> lock(commandMutex);
+      stopThread.store(true);
+    }
+    retryWakeup.notify_one();
     if (workerThread.joinable()) {
       workerThread.join();
     }
@@ -119,6 +122,7 @@ unsigned int EthercatMasterWithThread::getNumberOfSlaves() const {
 
 void EthercatMasterWithThread::AutomaticSendOn(const bool enableAutomaticSend) {
   // Bouml preserved body begin 000775F1
+    std::lock_guard<std::mutex> lock(commandMutex);
     this->automaticSendOn = enableAutomaticSend;
 
     if (this->automaticSendOn == true) {
@@ -141,6 +145,7 @@ void EthercatMasterWithThread::AutomaticSendOn(const bool enableAutomaticSend) {
 
 void EthercatMasterWithThread::AutomaticReceiveOn(const bool enableAutomaticReceive) {
   // Bouml preserved body begin 0008FB71
+    std::lock_guard<std::mutex> lock(commandMutex);
     this->automaticReceiveOn = enableAutomaticReceive;
 
 
@@ -193,21 +198,24 @@ bool EthercatMasterWithThread::receiveProcessData() {
 bool EthercatMasterWithThread::isErrorInSoemDriver() {
   // Bouml preserved body begin 000E69F1
 
-    return ecx_iserror(&context);
+    return soemError.load();
 
   // Bouml preserved body end 000E69F1
 }
 
 void EthercatMasterWithThread::registerJointTrajectoryController(JointTrajectoryController* object, const unsigned int JointNumber) {
   // Bouml preserved body begin 000EBCF1
+    std::lock_guard<std::mutex> lock(commandMutex);
     {
       std::lock_guard<std::mutex> trajectoryControllerMutex(trajectoryControllerVectorMutex);
-      if (this->trajectoryControllers[JointNumber - 1] != NULL)
-        throw std::runtime_error("A joint trajectory controller is already register for this joint!");
-      if ((JointNumber - 1) >= this->trajectoryControllers.size())
+      if ((JointNumber - 1) >= trajectoryControllers.size())
         throw std::out_of_range("Invalid joint number");
+      if (trajectoryControllers[JointNumber - 1])
+        throw std::runtime_error("A joint trajectory controller is already registered for this joint");
 
-      this->trajectoryControllers[JointNumber - 1] = object;
+      if (object)
+        object->setMotionAllowed(motionEnabled);
+      trajectoryControllers[JointNumber - 1] = object;
     }
     LOG(debug) << "register joint trajectory controller for joint: " << JointNumber;
   // Bouml preserved body end 000EBCF1
@@ -220,7 +228,9 @@ void EthercatMasterWithThread::deleteJointTrajectoryControllerRegistration(const
       if ((JointNumber - 1) >= this->trajectoryControllers.size())
         throw std::out_of_range("Invalid joint number");
 
-      this->trajectoryControllers[JointNumber - 1] = NULL;
+      if (auto* controller = trajectoryControllers[JointNumber - 1])
+        controller->setMotionAllowed(false);
+      trajectoryControllers[JointNumber - 1] = nullptr;
     }
     LOG(debug) << "delete joint trajectory controller registration for joint: " << JointNumber;
   // Bouml preserved body end 000F06F1
@@ -235,7 +245,7 @@ unsigned int EthercatMasterWithThread::getNumberOfThreadCyclesPerSecond() {
 
 bool EthercatMasterWithThread::isEtherCATConnectionEstablished() {
   // Bouml preserved body begin 000F7771
-    return this->ethercatConnectionEstablished;
+    return ethercatConnectionEstablished.load();
   // Bouml preserved body end 000F7771
 }
 
@@ -330,7 +340,6 @@ void EthercatMasterWithThread::initializeEthercat() {
     std::string ManipulatorJointControllerNameAlternative = "TMCM-1610";
     std::string actualSlaveName;
     nrOfSlaves = 0;
-    YouBotSlaveMsg emptySlaveMsg;
     YouBotSlaveMsgThreadSafe emptySlaveMsgThreadSafe;
 
     configfile->readInto(baseJointControllerName, "BaseJointControllerName");
@@ -360,6 +369,7 @@ void EthercatMasterWithThread::initializeEthercat() {
         YouBotSlaveMailboxMsgThreadSafe emptyMailboxSlaveMsg(cnt);
         mailboxMessages.push_back(emptyMailboxSlaveMsg);
         pendingMailboxMsgsReply.push_back(false);
+        discardMailboxReply.push_back(false);
         trajectoryControllers.push_back(NULL);
         jointLimitMonitors.push_back(NULL);
         slaveMessages.push_back(emptySlaveMsgThreadSafe);
@@ -368,7 +378,7 @@ void EthercatMasterWithThread::initializeEthercat() {
         dataTraces.push_back(NULL);
       }
     }
-    automaticReceiveOffBufferVector.reserve(slaveMessages.size());
+    automaticReceiveOffBufferVector.resize(slaveMessages.size());
 
     if (nrOfSlaves == 0) {
       throw std::runtime_error("No EtherCAT slave could be found");
@@ -376,7 +386,11 @@ void EthercatMasterWithThread::initializeEthercat() {
     LOG(info) << nrOfSlaves << " EtherCAT slaves found";
 
     LOG(trace) << "Request operational state for all EtherCAT slaves";
-    // Send initial process data before requesting OP.
+    // Send stopped outputs before requesting OP.
+    for (auto* output : ethercatOutputBufferVector) {
+      *output = SlaveMessageOutput{};
+      output->controllerMode = MOTOR_STOP;
+    }
     ecx_send_processdata(&context);
     ecx_receive_processdata(&context, EC_TIMEOUTRET);
     context.slavelist[0].state = EC_STATE_OPERATIONAL;
@@ -390,12 +404,8 @@ void EthercatMasterWithThread::initializeEthercat() {
       ethercatSlaveInfo.push_back(context.slavelist[slave]);
     }
 
-    stopThread.store(false);
+    ethercatConnectionEstablished.store(true);
     workerThread = std::thread(&EthercatMasterWithThread::updateSensorActorValues, this);
-
-    SLEEP_MILLISEC(10); //needed to start up thread and EtherCAT communication
-
-    this->ethercatConnectionEstablished = true;
     return;
   // Bouml preserved body end 000410F1
 }
@@ -423,6 +433,10 @@ bool EthercatMasterWithThread::closeEthercat() {
 ///@param jointNumber joint number of the sender joint
 void EthercatMasterWithThread::setMsgBuffer(const YouBotSlaveMsg& msgBuffer, const unsigned int jointNumber) {
   // Bouml preserved body begin 000414F1
+    std::lock_guard<std::mutex> lock(commandMutex);
+
+    if (!motionEnabled)
+      return;
 
     if (this->automaticSendOn == true) {
       slaveMessages[jointNumber - 1].stctOutput.Set(msgBuffer.stctOutput);
@@ -442,6 +456,7 @@ void EthercatMasterWithThread::setMsgBuffer(const YouBotSlaveMsg& msgBuffer, con
 ///@param jointNumber joint number of the receiver joint
 void EthercatMasterWithThread::getMsgBuffer(const unsigned int jointNumber, YouBotSlaveMsg& returnMsg) {
   // Bouml preserved body begin 00041571
+    std::lock_guard<std::mutex> lock(commandMutex);
 
     if (this->automaticReceiveOn == true) {
       slaveMessages[jointNumber - 1].stctInput.Get(returnMsg.stctInput);
@@ -459,7 +474,16 @@ void EthercatMasterWithThread::getMsgBuffer(const unsigned int jointNumber, YouB
 ///@param jointNumber joint number of the sender joint
 void EthercatMasterWithThread::setMailboxMsgBuffer(const YouBotSlaveMailboxMsg& msgBuffer, const unsigned int jointNumber) {
   // Bouml preserved body begin 00049D71
-    this->mailboxMessages[jointNumber - 1].stctOutput.Set(msgBuffer.stctOutput);
+    std::lock_guard<std::mutex> lock(commandMutex);
+    const auto& output = msgBuffer.stctOutput;
+    const bool readOnly = output.commandNumber == GAP || output.commandNumber == GGP ||
+                          output.commandNumber == GIO || output.commandNumber == GCO ||
+                          output.commandNumber == FIRMWARE_VERSION ||
+                          (output.commandNumber == RFS && output.typeNumber == RFS_STATUS);
+    if (!ethercatConnectionEstablished.load() || (!motionEnabled && !readOnly))
+      return;
+
+    this->mailboxMessages[jointNumber - 1].stctOutput.Set(output);
     outstandingMailboxMsgFlag[jointNumber - 1] = true;
     return;
   // Bouml preserved body end 00049D71
@@ -470,6 +494,7 @@ void EthercatMasterWithThread::setMailboxMsgBuffer(const YouBotSlaveMailboxMsg& 
 ///@param jointNumber joint number of the receiver joint
 bool EthercatMasterWithThread::getMailboxMsgBuffer(YouBotSlaveMailboxMsg& mailboxMsg, const unsigned int jointNumber) {
   // Bouml preserved body begin 00049DF1
+    std::lock_guard<std::mutex> lock(commandMutex);
     if (newInputMailboxMsgFlag[jointNumber - 1] == true) {
       this->mailboxMessages[jointNumber - 1].stctInput.Get(mailboxMsg.stctInput);
       newInputMailboxMsgFlag[jointNumber - 1] = false;
@@ -491,117 +516,247 @@ bool EthercatMasterWithThread::receiveMailboxMessage(YouBotSlaveMailboxMsg& mail
   return detail::receiveTmclMailbox(context, mailboxMsg, mailboxTimeout);
 }
 
-///sends and receives ethercat messages and mailbox messages to and from the motor controllers
-///this method is executed in a separate thread
+void EthercatMasterWithThread::setEmergencyStopActive(bool active) {
+  std::lock_guard<std::mutex> lock(commandMutex);
+  if (active && !emergencyStopActive && ethercatConnectionEstablished.load())
+    blockMotion();
+  emergencyStopActive = active;
+}
+
+bool EthercatMasterWithThread::enableMotion() {
+  std::lock_guard<std::mutex> lock(commandMutex);
+  if (emergencyStopActive || !ethercatConnectionEstablished.load())
+    return false;
+
+  motionEnabled = true;
+  std::lock_guard<std::mutex> trajectoryLock(trajectoryControllerVectorMutex);
+  for (auto* controller : trajectoryControllers) {
+    if (controller)
+      controller->setMotionAllowed(true);
+  }
+  return true;
+}
+
+// Called with commandMutex held. The next PDO exchange sends MOTOR_STOP.
+void EthercatMasterWithThread::blockMotion() {
+  motionEnabled = false;
+  SlaveMessageOutput stop;
+  stop.controllerMode = MOTOR_STOP;
+  automaticSendOffBufferVector.clear();
+  for (unsigned int i = 0; i < nrOfSlaves; ++i) {
+    *ethercatOutputBufferVector[i] = stop;
+    slaveMessages[i].stctOutput.Set(stop);
+    automaticReceiveOffBufferVector[i].stctOutput = stop;
+    discardMailboxReply[i] = discardMailboxReply[i] || pendingMailboxMsgsReply[i];
+    pendingMailboxMsgsReply[i] = false;
+    outstandingMailboxMsgFlag[i] = false;
+    newInputMailboxMsgFlag[i] = false;
+  }
+
+  std::lock_guard<std::mutex> trajectoryLock(trajectoryControllerVectorMutex);
+  for (auto* controller : trajectoryControllers) {
+    if (controller)
+      controller->setMotionAllowed(false);
+  }
+}
+
+bool EthercatMasterWithThread::exchangeProcessData() {
+  const auto& group = context.grouplist[0];
+  const int expectedWkc = 2 * group.outputsWKC + group.inputsWKC;
+  const int sent = ecx_send_processdata(&context);
+  const int wkc = ecx_receive_processdata(&context, ethercatTimeout);
+  soemError.store(ecx_iserror(&context));
+  return sent > 0 && expectedWkc > 0 && wkc >= expectedWkc;
+}
+
+bool EthercatMasterWithThread::allSlavesOperational() {
+  ecx_readstate(&context);
+  for (int i = 1; i <= context.slavecount; ++i) {
+    if (context.slavelist[i].state != EC_STATE_OPERATIONAL)
+      return false;
+  }
+  return true;
+}
+
+bool EthercatMasterWithThread::recoverEthercat() {
+  using namespace std::chrono;
+  ecx_readstate(&context);
+  for (int i = 1; i <= context.slavecount && !stopThread.load(); ++i) {
+    auto& slave = context.slavelist[i];
+    if (slave.state == EC_STATE_OPERATIONAL)
+      continue;
+
+    if (slave.state == EC_STATE_NONE) {
+      if (ecx_recover_slave(&context, i, EC_TIMEOUTRET) <= 0)
+        continue;
+      ecx_statecheck(&context, i, EC_STATE_OPERATIONAL, EC_TIMEOUTRET);
+    }
+
+    if (slave.state == (EC_STATE_SAFE_OP | EC_STATE_ERROR)) {
+      slave.state = EC_STATE_SAFE_OP | EC_STATE_ACK;
+      ecx_writestate(&context, i);
+      ecx_statecheck(&context, i, EC_STATE_SAFE_OP, EC_TIMEOUTRET);
+    } else if (slave.state != EC_STATE_SAFE_OP && slave.state != EC_STATE_OPERATIONAL) {
+      slave.state = ecx_reconfig_slave(&context, i, EC_TIMEOUTRET);
+    }
+
+    if (slave.state == EC_STATE_SAFE_OP) {
+      exchangeProcessData();
+      slave.state = EC_STATE_OPERATIONAL;
+      ecx_writestate(&context, i);
+    }
+  }
+
+  // Feed stopped outputs while the slaves transition to OP. Require three
+  // complete exchanges in OP before publishing new input or accepting commands.
+  constexpr int requiredGoodCycles = 3;
+  const auto deadline = steady_clock::now() + microseconds{EC_TIMEOUTSTATE};
+  const auto period = microseconds{timeTillNextEthercatUpdate};
+  int goodCycles = 0;
+  while (!stopThread.load()) {
+    const auto cycleStart = steady_clock::now();
+    const bool complete = exchangeProcessData();
+    if (complete && allSlavesOperational()) {
+      if (++goodCycles == requiredGoodCycles)
+        return true;
+    } else {
+      goodCycles = 0;
+      // Failed PDO exchange can also mean a slave is still in SAFE_OP.
+      // Stop this probe early if the EtherCAT chain itself is incomplete.
+      if (!complete && ecx_readstate(&context) == EC_STATE_NONE)
+        return false;
+    }
+    if (steady_clock::now() >= deadline)
+      return false;
+
+    std::unique_lock<std::mutex> lock(commandMutex);
+    retryWakeup.wait_until(lock, std::min(cycleStart + period, deadline),
+                           [this] { return stopThread.load(); });
+  }
+  return false;
+}
+
 void EthercatMasterWithThread::updateSensorActorValues() {
-  // Bouml preserved body begin 0003F771
+  using namespace std::chrono;
+  using Clock = steady_clock;
+  constexpr auto initialRetryDelay = milliseconds{250};
+  constexpr auto maxRetryDelay = milliseconds{2000};
+  constexpr auto stateCheckInterval = milliseconds{100};
+  const auto period = microseconds{timeTillNextEthercatUpdate};
+  const auto errorLimit = std::max(1L, maxCommunicationErrors);
+  auto nextCycle = Clock::now();
+  auto nextStateCheck = nextCycle + stateCheckInterval;
+  auto retryDelay = milliseconds::zero();
+  long consecutiveFailures = 0;
+  YouBotSlaveMailboxMsg mailbox;
+  SlaveMessageOutput trajectoryOutput;
 
-    using std::chrono::microseconds;
-    using Clock = std::chrono::steady_clock;
-    const auto sleepMargin = microseconds{100};
-    auto startTime = Clock::now();
-    SlaveMessageOutput trajectoryContollerOutput;
-    YouBotSlaveMailboxMsg tempMsg;
+  while (!stopThread.load()) {
+    std::unique_lock<std::mutex> lock(commandMutex);
+    if (retryWakeup.wait_until(lock, nextCycle, [this] { return stopThread.load(); }))
+      break;
+    const auto cycleStart = Clock::now();
+    nextCycle = cycleStart + period;
 
-    while (!stopThread.load()) {
-      const auto period = microseconds{timeTillNextEthercatUpdate};
-      const auto elapsed = std::chrono::duration_cast<microseconds>(Clock::now() - startTime);
-      const auto timeToWait = period - elapsed - sleepMargin;
-      if (timeToWait >= microseconds::zero() && timeToWait <= period) {
-        std::this_thread::sleep_for(timeToWait);
+    if (retryDelay != milliseconds::zero()) {
+      lock.unlock();
+      const bool recovered = recoverEthercat();
+      lock.lock();
+      if (!recovered) {
+        retryDelay = std::min(retryDelay * 2, maxRetryDelay);
+        nextCycle = Clock::now() + retryDelay;
+        continue;
       }
-      startTime = Clock::now();
-
-      //send and receive data from ethercat
-      if (ecx_send_processdata(&context) == 0) {
-        LOG(warning) << "Sending process data failed";
+      retryDelay = milliseconds::zero();
+      consecutiveFailures = 0;
+      nextStateCheck = Clock::now() + stateCheckInterval;
+      LOG(info) << "EtherCAT exchange restored. Motion is disabled.";
+    } else {
+      const bool complete = exchangeProcessData();
+      bool operational = true;
+      if (complete && cycleStart >= nextStateCheck) {
+        operational = allSlavesOperational();
+        nextStateCheck = cycleStart + stateCheckInterval;
       }
 
-      if (ecx_receive_processdata(&context, this->ethercatTimeout) <= 0) {
-        if (communicationErrors == 0) {
-          LOG(warning) << "Receiving data failed";
+      if (!complete || !operational) {
+        if (ethercatConnectionEstablished.exchange(false)) {
+          blockMotion();
+          LOG(warning) << "Incomplete EtherCAT exchange. Motion is disabled.";
         }
-        communicationErrors++;
-      } else {
-        communicationErrors = 0;
+        if (++consecutiveFailures >= errorLimit || !operational) {
+          LOG(warning) << "EtherCAT recovery scheduled";
+          retryDelay = initialRetryDelay;
+          nextCycle = Clock::now() + retryDelay;
+        }
+        continue;
       }
 
-      if (communicationErrors > maxCommunicationErrors) {
-        LOG(error) << "Lost EtherCAT connection";
-        this->closeEthercat();
-        stopThread.store(true);
-        break;
+      if (consecutiveFailures != 0) {
+        // Require the same checks after a brief interruption as after a retry.
+        retryDelay = initialRetryDelay;
+        continue;
       }
+    }
 
-      if (ecx_iserror(&context))
-        LOG(warning) << "there is an error in the soem driver";
+    if (automaticReceiveOn || !ethercatConnectionEstablished.load()) {
+      for (unsigned int i = 0; i < nrOfSlaves; ++i)
+        slaveMessages[i].stctInput.Set(*ethercatInputBufferVector[i]);
+    }
+    ethercatConnectionEstablished.store(true);
 
-
-      for (unsigned int i = 0; i < nrOfSlaves; i++) {
-
-        //send data
-        if(automaticSendOn == true)
-          slaveMessages[i].stctOutput.Get(*(ethercatOutputBufferVector[i]));
-
-        //receive data
-        if(automaticReceiveOn == true)
-          slaveMessages[i].stctInput.Set(*(ethercatInputBufferVector[i]));
-
-
-        // Limit checker
-        if (jointLimitMonitors[i] != NULL) {
-          this->jointLimitMonitors[i]->checkLimitsProcessData(*(ethercatInputBufferVector[i]), *(ethercatOutputBufferVector[i]));
-          //copy back changed velocity for limit checker
-          slaveMessages[i].stctOutput.Set(*(ethercatOutputBufferVector[i]));
-        }
-        // this->parseYouBotErrorFlags(secondBufferVector[i]);
-
-        //send mailbox messages from first buffer
-        if (outstandingMailboxMsgFlag[i]) { 
-          this->mailboxMessages[i].stctOutput.Get(tempMsg.stctOutput);
-          this->mailboxMessages[i].slaveNumber.Get(tempMsg.slaveNumber);
-          sendMailboxMessage(tempMsg);
-          outstandingMailboxMsgFlag[i] = false;
-          pendingMailboxMsgsReply[i] = true;
-        }
-
-        //receive mailbox messages to first buffer
-        if (pendingMailboxMsgsReply[i]) {
-          this->mailboxMessages[i].slaveNumber.Get(tempMsg.slaveNumber);
-          if (receiveMailboxMessage(tempMsg)) {
-            this->mailboxMessages[i].stctInput.Set(tempMsg.stctInput);
-            newInputMailboxMsgFlag[i] = true;
-            pendingMailboxMsgsReply[i] = false;
-          }
-        }
-      }
-      
-      // Trajectory Controller
-      {
-        std::lock_guard<std::mutex> trajectoryControllerMutex(trajectoryControllerVectorMutex);
-        for (unsigned int i = 0; i < nrOfSlaves; i++) {
-          if (this->trajectoryControllers[i] != NULL) {
-            if (this->trajectoryControllers[i]->updateTrajectoryController(*(ethercatInputBufferVector[i]), trajectoryContollerOutput)) {
-              //   printf("send vel slave: %d", i);
-              (*(ethercatOutputBufferVector[i])).controllerMode = trajectoryContollerOutput.controllerMode;
-              (*(ethercatOutputBufferVector[i])).value = trajectoryContollerOutput.value;
-              //copy back
-              slaveMessages[i].stctOutput.Set(*(ethercatOutputBufferVector[i]));
-            }
-          }
-        }
-      }
-      // update Data Traces
-      for (unsigned int i = 0; i < nrOfSlaves; i++) {
-        {
-          std::lock_guard<std::mutex> datatraceM(dataTracesMutex);
-          if (dataTraces[i] != NULL) {
-            ((DataTrace*)dataTraces[i])->updateTrace();
-          }
+    if (motionEnabled) {
+      std::lock_guard<std::mutex> limitLock(jointLimitMonitorVectorMutex);
+      for (unsigned int i = 0; i < nrOfSlaves; ++i) {
+        auto& output = *ethercatOutputBufferVector[i];
+        if (automaticSendOn)
+          slaveMessages[i].stctOutput.Get(output);
+        if (auto* monitor = jointLimitMonitors[i]) {
+          monitor->checkLimitsProcessData(*ethercatInputBufferVector[i], output);
+          slaveMessages[i].stctOutput.Set(output);
         }
       }
     }
-  // Bouml preserved body end 0003F771
+
+    for (unsigned int i = 0; i < nrOfSlaves; ++i) {
+      if (discardMailboxReply[i] || outstandingMailboxMsgFlag[i] || pendingMailboxMsgsReply[i])
+        mailboxMessages[i].slaveNumber.Get(mailbox.slaveNumber);
+      if (discardMailboxReply[i]) {
+        // A request already sent before the fault may still have a reply.
+        detail::receiveTmclMailbox(context, mailbox, 0);
+        discardMailboxReply[i] = false;
+      }
+      if (outstandingMailboxMsgFlag[i]) {
+        mailboxMessages[i].stctOutput.Get(mailbox.stctOutput);
+        pendingMailboxMsgsReply[i] = sendMailboxMessage(mailbox);
+        outstandingMailboxMsgFlag[i] = false;
+        discardMailboxReply[i] = !pendingMailboxMsgsReply[i];
+      }
+      if (pendingMailboxMsgsReply[i] && receiveMailboxMessage(mailbox)) {
+        mailboxMessages[i].stctInput.Set(mailbox.stctInput);
+        newInputMailboxMsgFlag[i] = true;
+        pendingMailboxMsgsReply[i] = false;
+      }
+    }
+
+    if (motionEnabled) {
+      std::lock_guard<std::mutex> trajectoryLock(trajectoryControllerVectorMutex);
+      for (unsigned int i = 0; i < nrOfSlaves; ++i) {
+        auto* controller = trajectoryControllers[i];
+        if (controller && controller->updateTrajectoryController(*ethercatInputBufferVector[i], trajectoryOutput)) {
+          *ethercatOutputBufferVector[i] = trajectoryOutput;
+          slaveMessages[i].stctOutput.Set(trajectoryOutput);
+        }
+      }
+    }
+
+    lock.unlock();
+    for (unsigned int i = 0; i < nrOfSlaves; ++i) {
+      std::lock_guard<std::mutex> traceLock(dataTracesMutex);
+      if (dataTraces[i])
+        static_cast<DataTrace*>(dataTraces[i])->updateTrace();
+    }
+  }
 }
 
 void EthercatMasterWithThread::parseYouBotErrorFlags(const YouBotSlaveMsg& messageBuffer) {

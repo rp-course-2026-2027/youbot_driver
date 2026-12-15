@@ -14,6 +14,7 @@ YouBotBaseTest::~YouBotBaseTest() {
 }
 
 void YouBotBaseTest::setUp() {
+	CPPUNIT_ASSERT(EthercatMaster::getInstance().enableMotion());
 	Logger::logginLevel = trace;
 	jointNO = 4;
 	stepStartTime = 1000;

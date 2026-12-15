@@ -67,13 +67,7 @@ namespace youbot {
     actualpose = 0;
     actualvel = 0;
 
-    // Creates a dummy trajectory
-    auto traj_ptr = std::make_shared<SpecifiedTrajectory>(1);
-    SpecifiedTrajectory &traj = *traj_ptr;
-    traj[0].start_time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
-    traj[0].duration = std::chrono::microseconds::zero();
-    //traj[0].splines.coef[0] = 0.0;
-    current_trajectory_box_.Set(traj_ptr);
+    resetTrajectory();
 
 
   }
@@ -84,6 +78,7 @@ namespace youbot {
   }
 
   void JointTrajectoryController::getConfigurationParameter(double& PParameter, double& IParameter, double& DParameter, double& IClippingMax, double& IClippingMin) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
 
     if (this->isControllerActive)
       throw JointParameterException("The trajectory controller is running");
@@ -92,6 +87,7 @@ namespace youbot {
   }
 
   void JointTrajectoryController::setConfigurationParameter(const double PParameter, const double IParameter, const double DParameter, const double IClippingMax, const double IClippingMin) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
 
     if (this->isControllerActive)
       throw JointParameterException("The trajectory controller is running");
@@ -100,6 +96,9 @@ namespace youbot {
   }
 
   void JointTrajectoryController::setTrajectory(const JointTrajectory& input_traj) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
+    if (!motionAllowed)
+      return;
 
 
     if (input_traj.segments.size() == 0)
@@ -253,21 +252,37 @@ namespace youbot {
   }
 
   void JointTrajectoryController::cancelCurrentTrajectory() {
-    // Creates a dummy trajectory
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
+    resetTrajectory();
+    LOG(trace) << "Trajectory has been canceled";
+  }
+
+  void JointTrajectoryController::setMotionAllowed(bool allowed) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
+    motionAllowed = allowed;
+    if (!allowed) {
+      resetTrajectory();
+      isControllerActive = false;
+      pid.reset();
+    }
+  }
+
+  void JointTrajectoryController::resetTrajectory() {
+    // Keep a stationary segment as a starting point for the next trajectory.
     auto traj_ptr = std::make_shared<SpecifiedTrajectory>(1);
     SpecifiedTrajectory &traj = *traj_ptr;
     traj[0].start_time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
     traj[0].duration = std::chrono::microseconds::zero();
-    //traj[0].splines.coef[0] = 0.0;
     current_trajectory_box_.Set(traj_ptr);
-    LOG(trace) << "Trajectory has been canceled";
   }
 
   bool JointTrajectoryController::isTrajectoryControllerActive() {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
     return this->isControllerActive;
   }
 
   bool JointTrajectoryController::updateTrajectoryController(const SlaveMessageInput& actual, SlaveMessageOutput& velocity) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
 
     const auto time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
     const auto updateTime = std::chrono::steady_clock::now();
@@ -340,12 +355,14 @@ namespace youbot {
   }
 
   void JointTrajectoryController::getLastTargetPosition(JointAngleSetpoint& position) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
 
     position.angle = targetPosition* radian;
 
   }
 
   void JointTrajectoryController::getLastTargetVelocity(JointVelocitySetpoint& velocity) {
+    std::lock_guard<std::mutex> lock(trajectoryMutex);
     velocity.angularVelocity = targetVelocity *radian_per_second;
   }
 

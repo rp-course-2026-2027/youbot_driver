@@ -53,6 +53,7 @@
  ****************************************************************/
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <string>
 #include <cstdio>
@@ -93,6 +94,7 @@ struct Segment
 /// Joint Trajectory Controller
 ///////////////////////////////////////////////////////////////////////////////
 class JointTrajectoryController {
+  friend class EthercatMasterWithThread;
   public:
     JointTrajectoryController();
 
@@ -140,6 +142,11 @@ class JointTrajectoryController {
 
     void sampleSplineWithTimeBounds(const std::vector<double>& coefficients, const double duration, const double time, double& position, double& velocity, double& acceleration);
 
+    void setMotionAllowed(bool allowed);
+    void resetTrajectory();
+
+    std::mutex trajectoryMutex;
+    bool motionAllowed = true;
     bool isControllerActive;
 
     PidController pid;
