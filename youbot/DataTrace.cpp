@@ -75,23 +75,19 @@ DataTrace::DataTrace(YouBotJoint& youBotJoint, const std::string Name, const boo
     }
     char input = 0;
 		
-    if(std::filesystem::exists((path+"jointDataTrace").c_str())){
-			while(input != 'y' && input != 'n' && overwriteFiles == false){
-				std::cout << "Do you want to overwrite the existing files? [n/y]" << std::endl; 
+    std::filesystem::path rootPath(this->path);
+    if (!std::filesystem::exists(rootPath)) {
+      std::filesystem::create_directories(rootPath);
+    }
 
-				input = getchar();
-
-				if(input == 'n'){
-					throw std::runtime_error("Will not overwrite files!");
-				}
-			}
-
-    }else{
-      std::filesystem::path rootPath (this->path);
-
-      if ( !std::filesystem::create_directories( rootPath ))
-        throw std::runtime_error("could not create folder!");
-      
+    if (std::filesystem::exists(path + "jointDataTrace") && !overwriteFiles) {
+      while (input != 'y' && input != 'n') {
+        std::cout << "Do you want to overwrite the existing files? [n/y]" << std::endl;
+        input = getchar();
+        if (input == 'n') {
+          throw std::runtime_error("Will not overwrite files!");
+        }
+      }
     }
     
   // Bouml preserved body end 000C8F71

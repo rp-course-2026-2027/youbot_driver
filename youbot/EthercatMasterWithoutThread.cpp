@@ -208,6 +208,11 @@ void EthercatMasterWithoutThread::initializeEthercat() {
           throw std::runtime_error("Invalid EtherCAT process data size.");
         }
 
+        // SOEM 2.0.1 can leave mbx_l/mbx_rl at 0 for some slaves (e.g. TMCM-1632)
+        // even though the mailbox offsets are valid. Infer the size from the
+        // offset gap and rewrite the mailbox sync managers.
+        detail::fixupMailboxSizes(context);
+
         LOG(trace) << context.slavecount << " EtherCAT slaves found and configured.";
 
         /* wait for all slaves to reach SAFE_OP state */

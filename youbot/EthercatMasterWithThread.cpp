@@ -308,6 +308,11 @@ void EthercatMasterWithThread::initializeEthercat() {
           throw std::runtime_error("Invalid EtherCAT process data size.");
         }
 
+        // SOEM 2.0.1 can leave mbx_l/mbx_rl at 0 for some slaves (e.g. TMCM-1632)
+        // even though the mailbox offsets are valid. Infer the size from the
+        // offset gap and rewrite the mailbox sync managers.
+        detail::fixupMailboxSizes(context);
+
         LOG(trace) << context.slavecount << " EtherCAT slaves found and configured.";
 
         /* wait for all slaves to reach SAFE_OP state */
@@ -571,14 +576,26 @@ bool EthercatMasterWithThread::exchangeProcessData() {
   const int sent = ecx_send_processdata(&context);
   const int wkc = ecx_receive_processdata(&context, ethercatTimeout);
   soemError.store(ecx_iserror(&context));
-  return sent > 0 && expectedWkc > 0 && wkc >= expectedWkc;
+  const bool ok = sent > 0 && expectedWkc > 0 && wkc >= expectedWkc;
+  if (!ok) {
+    LOG(warning) << "exchangeProcessData: sent=" << sent << " expectedWkc=" << expectedWkc
+                 << " wkc=" << wkc << " outputsWKC=" << group.outputsWKC
+                 << " inputsWKC=" << group.inputsWKC;
+  }
+  return ok;
 }
 
 bool EthercatMasterWithThread::allSlavesOperational() {
   ecx_readstate(&context);
   for (int i = 1; i <= context.slavecount; ++i) {
-    if (context.slavelist[i].state != EC_STATE_OPERATIONAL)
+    // Slaves without process data (e.g. a mailbox-only gripper controller)
+    // cannot transition to OP, so they are not relevant for motion status.
+    if (context.slavelist[i].Obits == 0 && context.slavelist[i].Ibits == 0)
+      continue;
+    if (context.slavelist[i].state != EC_STATE_OPERATIONAL) {
+      LOG(warning) << "Slave " << i << " not OP, state=" << context.slavelist[i].state;
       return false;
+    }
   }
   return true;
 }

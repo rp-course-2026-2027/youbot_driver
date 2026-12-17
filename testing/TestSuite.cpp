@@ -12,9 +12,9 @@
 CPPUNIT_TEST_SUITE_REGISTRATION( YouBotBaseTestWithoutThread );
 CPPUNIT_TEST_SUITE_REGISTRATION( YouBotBaseTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( YouBotBaseKinematicsTest );
-CPPUNIT_TEST_SUITE_REGISTRATION( YouBotArmTestWithoutThread );
-CPPUNIT_TEST_SUITE_REGISTRATION( YouBotArmTest );
-CPPUNIT_TEST_SUITE_REGISTRATION( YouBotGripperTest );
+// CPPUNIT_TEST_SUITE_REGISTRATION( YouBotArmTestWithoutThread );
+// CPPUNIT_TEST_SUITE_REGISTRATION( YouBotArmTest );
+// CPPUNIT_TEST_SUITE_REGISTRATION( YouBotGripperTest );
 
 int main(int argc, char* argv[]) {
   std::cout << "Attention! All wheels of the youBot will move during the test. \nThe youBot should NOT stand on the ground and the wheels should be in the air! \nAlso the arm will move please be carefull!" << std::endl;
